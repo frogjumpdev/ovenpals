@@ -121,7 +121,7 @@ enum Cues {
     // MARK: The capsule machine and its coins (design v6, 2026-11-27: nine new sounds)
 
     /// A coin lands in the machine pill at the bottom of Dress up.
-    static let coinIn = Cue(file: "coin_in", tier: .light, taps: [.init(0, .light, 0.5)])
+    static let coinIn = Cue(file: "coin_in", tier: .booking, taps: [.init(0, .light, 0.5)])
     /// The pill has three coins now: Ready to spin.
     static let bubbleUp = Cue(file: "bubble_up", tier: .light)
     static let pick = Cue(file: "pick", tier: .light, taps: [.init(0, .selection, 0.4)])
@@ -146,9 +146,10 @@ enum Cues {
         case "knob_tick": file = "knob_tick_\(min(max(arg, 1), 8))"
         default: file = name
         }
+        // the tiers of PRD §8.4's table: L2 for the coin and the full turn, L1 for the rest
         let tier: Sounds.Tier = switch name {
         case "gift_open", "big_cheer", "week_done": .celebration
-        case "coin_slot", "knob_clunk", "drop_tok", "bubble_up": .booking
+        case "coin_in", "knob_clunk": .booking
         default: .light
         }
         Sounds.shared.play(file, tier: tier, gain: gain)
