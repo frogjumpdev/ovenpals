@@ -195,7 +195,7 @@ const LEI_D = (() => {
 })();
 const DECOR = [
   // ---------------- 头顶 head ----------------
-  { id: 'santa', zh: '圣诞帽', en: 'Santa hat', slot: 'head', culture: '圣诞节', place: 'hat', flat: true, A: [50, 59.5], W0: 30, fitW: 0.4, lo: 23, hi: 34, deep: 4.5, flip: true,
+  { id: 'santa', zh: '圣诞帽', en: 'Santa hat', slot: 'head', culture: '圣诞节', place: 'hat', over: true, flat: true, A: [50, 59.5], W0: 30, fitW: 0.4, lo: 23, hi: 34, deep: 4.5, flip: true,
     // 11-09 lighter (user: 太厚重): a slim cone that flops over, a thin fur band, a small pom
     pieces: [
       // 11-10 (user: 帽球和帽身连接处转身穿模): the flopping end tapers to a slim tip, and the pom sits
@@ -238,7 +238,7 @@ const DECOR = [
       { d: rrect(49.1, 45.6, 50.9, 55.8, 0.9), color: '#3B2A22', vol: 0.5, dz: 0.2 },
       { d: D(`M49.5 46C49 44.2 47.8 42.8 46.4 42.2L46.7 41.6C48.3 42.3 49.6 43.9 50.2 45.9ZM50.5 46C51 44.2 52.2 42.8 53.6 42.2L53.3 41.6C51.7 42.3 50.4 43.9 49.8 45.9Z`), color: '#3B2A22', vol: 0.3, dz: 0.2 },
     ] },
-  { id: 'crown', zh: '小皇冠', en: 'Crown', slot: 'head', culture: '国王', place: 'hat', flat: true, A: [50, 59.5], W0: 28, fitW: 0.39, lo: 22, hi: 32, base: 0, deep: 7,
+  { id: 'crown', zh: '小皇冠', en: 'Crown', slot: 'head', culture: '国王', place: 'hat', over: true, flat: true, A: [50, 59.5], W0: 28, fitW: 0.39, lo: 22, hi: 32, base: 0, deep: 7,
     pieces: [
       { d: D(`M36 61V45.5C36 44.6 36.9 44.1 37.6 44.6L43.2 48.6L49.1 37.9C49.5 37.2 50.5 37.2 50.9 37.9L56.8 48.6L62.4 44.6
              C63.1 44.1 64 44.6 64 45.5V61Z`), color: DC.gold, vol: 1, cut: 1,
@@ -250,7 +250,7 @@ const DECOR = [
   // 11-10 (user): the three hats deleted in round 4 are back, drawn as ONE flat layer (flatMarkup)
   // instead of as sliced solids that the head can poke through; 11-10 round 5: every head piece that
   // touches the pet (santa, crown, horns too) is drawn this way
-  { id: 'party', zh: '生日帽', en: 'Party hat', slot: 'head', culture: '生日', place: 'hat', flat: true, A: [50, 59.5], W0: 25, fitW: 0.36, lo: 22, hi: 30, base: 0, deep: 6,
+  { id: 'party', zh: '生日帽', en: 'Party hat', slot: 'head', culture: '生日', place: 'hat', over: true, flat: true, A: [50, 59.5], W0: 25, fitW: 0.36, lo: 22, hi: 30, base: 0, deep: 6,
     pieces: [
       // 11-10: the cone keeps its own slim depth (nowrap) so the ball can hold its tip; the wrapping
       // the head needs (pad) is done by a base of the same colour and stripe, hidden inside the cone
@@ -262,13 +262,13 @@ const DECOR = [
       // 11-10 (user: 圆球包裹住帽尖): the ball sits down over the tip and is deep enough to hold it
       { d: circ(50, 31, 4.5), color: DC.gold, vol: 0.85, rim: 0.8, dz: 6.2, pivot: [50, 31.4], dangle: 0.4 },
     ] },
-  { id: 'tophat', zh: '绅士礼帽', en: 'Top hat', slot: 'head', culture: '绅士', place: 'hat', flat: true, A: [50, 59.5], W0: 34, fitW: 0.44, lo: 26, hi: 38, base: 0, tilt: -6, deep: 2.5,
+  { id: 'tophat', zh: '绅士礼帽', en: 'Top hat', slot: 'head', culture: '绅士', place: 'hat', over: true, flat: true, A: [50, 59.5], W0: 34, fitW: 0.44, lo: 26, hi: 38, base: 0, tilt: -6, deep: 2.5,
     pieces: [
       { d: rrect(30.5, 55.2, 69.5, 60.6, 2.7), color: DC.ink, vol: 1.15, cut: 1 },
       { d: D(`M38.4 56.5L37.2 32.4C37.1 30.6 38.3 29.4 40 29.4H60C61.7 29.4 62.9 30.6 62.8 32.4L61.6 56.5Z`), color: DC.ink, vol: 1, dz: -0.2,
         paints: [{ d: BAND(48.6, 54.2), color: DC.jade }] },
     ] },
-  { id: 'chef', zh: '厨师帽', en: 'Chef hat', slot: 'head', culture: '厨房', place: 'hat', flat: true, A: [50, 59.5], W0: 28, fitW: 0.38, lo: 22, hi: 32, base: 1, deep: 8,
+  { id: 'chef', zh: '厨师帽', en: 'Chef hat', slot: 'head', culture: '厨房', place: 'hat', over: true, flat: true, A: [50, 59.5], W0: 28, fitW: 0.38, lo: 22, hi: 32, base: 1, deep: 8,
     pieces: [
       { d: D(`M37 53V42.6C34 41.2 32.2 38.4 32.2 35.2C32.2 30.4 36.2 26.6 41 26.6C42 26.6 43 26.8 43.9 27.1C45.4 23.9 48 22 51.2 22
              C54.6 22 57.4 24.1 58.6 27.2C59.4 27 60.2 26.9 61 26.9C65.5 26.9 69 30.5 69 35C69 38.4 66.9 41.3 63 42.6V53Z`), color: DC.fur, vol: 1, rim: 1.1 },
@@ -276,7 +276,7 @@ const DECOR = [
     ] },
   // 11-11 round 8 (user): a cowboy hat: a wide brim turned up at both sides, a crown dented in the
   // middle, one dark band (one flat layer, like the other hats)
-  { id: 'cowboy', zh: '牛仔帽', en: 'Cowboy hat', slot: 'head', culture: '西部牛仔', place: 'hat', flat: true, A: [50, 59.5], W0: 47, fitW: 0.68, lo: 38, hi: 56, base: 0, deep: 3, isNew: true,
+  { id: 'cowboy', zh: '牛仔帽', en: 'Cowboy hat', slot: 'head', culture: '西部牛仔', place: 'hat', over: true, flat: true, A: [50, 59.5], W0: 47, fitW: 0.68, lo: 38, hi: 56, base: 0, deep: 3, isNew: true,
     pieces: [
       // round 9 (user: 颜色会跟面包人的轮廓重合): deep brown felt, a light band; straw-coloured on brown pets
       { d: COWBOY_CROWN, color: '#6E4A35', alt: '#E3C792', dz: -0.2, paints: [{ d: BAND(50.4, 54.2), color: '#E8CFA0', alt: '#7A4E2B', follow: true }] },
@@ -926,8 +926,9 @@ function placeDecor(dec, f, ctx = {}) {
   const geomHalf = (k) => decorGeom(dec.pieces[k].d, dec.pieces[k].vol ?? 1, dec.pieces[k].cut ?? 0).half;
   switch (dec.place) {
     case 'hat': {
-      // over (user, 2026-11-29): a big hat that rests on the scalp (the witch hat, the pirate hat, the
-      // jester hat, the sombrero, the headdress) does not squeeze in beside a pet's own topper (the
+      // over (user, 2026-11-29): a hat that rests on the scalp (batch 2's witch hat, pirate hat, jester
+      // hat, sombrero and headdress; batch 1's Santa hat, crown, party hat, top hat, chef hat and cowboy
+      // hat) does not squeeze in beside a pet's own topper (the
       // pudding's cherry, the bubble tea's straw): it sits in the middle of the head, as on any other
       // pet, and covers the topper. The other head things still sit beside it.
       const over = !!dec.over && !!f.o.topper;
