@@ -996,7 +996,7 @@ struct DressUpScreen: View {
                 .fixedSize(horizontal: false, vertical: true)
                 // on the stage's bottom edge, under the pet's feet: at the top it hid the hat it
                 // announced (the first build's screenshots)
-                .position(x: stage.midX, y: stage.maxY - 2)
+                .position(x: stage.midX, y: stage.maxY - 7)
                 .transition(.opacity.combined(with: .offset(y: 6)))
                 .id(toastRun)
         }
