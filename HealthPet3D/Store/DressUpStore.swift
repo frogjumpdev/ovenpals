@@ -120,7 +120,7 @@ final class DressUpStore {
 
     #if DEBUG
     /// For screenshots on the simulator: -hp3dDressUp ready (7 pts, 23 items, the design's outfits) |
-    /// short (3 pts) | last (one item left) | all (51) | gift (a new user right after the tour).
+    /// short (3 pts) | last (one item left) | all (82) | gift (a new user right after the tour).
     private func debugSeed(_ name: String) {
         var d = DressUp()
         let owned = ["party", "cowboy", "crown", "halo", "bulb", "tophat", "sunglasses", "glasses", "starglasses", "monocle",
@@ -133,11 +133,11 @@ final class DressUpStore {
         case "all":
             d.welcomeGiven = true
             d.owned = Decor.all.map(\.id)
-            d.pointDays = days(5 * 50)
+            d.pointDays = days(5 * (Decor.all.count - 1))
         case "last":
             d.welcomeGiven = true
             d.owned = Decor.all.map(\.id).filter { $0 != "surfboard" }
-            d.pointDays = days(5 * 49 + 5)
+            d.pointDays = days(5 * (Decor.all.count - 2) + 5)
         default:
             d.welcomeGiven = true
             d.owned = owned

@@ -119,7 +119,7 @@ final class CapsuleMachineTests: XCTestCase {
     }
 
     func testTurnsNeverRepeatAndCoinsKeepWhenAllCollected() {
-        var d = ready(coins: 3 * 60)
+        var d = ready(coins: 3 * 90)
         var generator = SplitMix(seed: 3)
         var turns = 0
         while let offer = d.spin(using: &generator, at: at(Double(turns))) {
@@ -132,10 +132,10 @@ final class CapsuleMachineTests: XCTestCase {
             turns += 1
         }
         XCTAssertTrue(d.allCollected)
-        XCTAssertEqual(d.owned.count, 51)
-        XCTAssertEqual(Set(d.owned).count, 51)
-        XCTAssertEqual(turns, 50, "one item a turn, the party hat was already there")
-        XCTAssertEqual(d.coins, 3 * 60 - 3 * turns, "the rest wait for new decorations")
+        XCTAssertEqual(d.owned.count, 82)
+        XCTAssertEqual(Set(d.owned).count, 82)
+        XCTAssertEqual(turns, 81, "one item a turn, the party hat was already there")
+        XCTAssertEqual(d.coins, 3 * 90 - 3 * turns, "the rest wait for new decorations")
         XCTAssertGreaterThan(d.coins, 0)
         XCTAssertEqual(d.spinsLeft, 0)
         XCTAssertFalse(d.canSpin)
@@ -278,19 +278,19 @@ final class CapsuleMachineTests: XCTestCase {
         let gain = d.useWish(on: Decor.of(.eyes).last!.id, at: at(5))!
         XCTAssertEqual(gain.completedSlots, [.eyes])
         XCTAssertFalse(gain.completedAll)
-        XCTAssertEqual(d.completions.keys.sorted(), ["eyes:10"])
+        XCTAssertEqual(d.completions.keys.sorted(), ["eyes:16"])
         XCTAssertEqual(d.diaryCompletions.first?.slot, .eyes)
-        XCTAssertEqual(d.diaryCompletions.first?.count, 10)
+        XCTAssertEqual(d.diaryCompletions.first?.count, 16)
 
         var generator = SplitMix(seed: 8)
-        for n in 0..<(3 * 40) { d.coinLog["gift/z\(n)"] = t0 }
+        for n in 0..<(3 * 60) { d.coinLog["gift/z\(n)"] = t0 }
         var minute = 10.0
         while let offer = d.spin(using: &generator, at: at(minute)) {
             d.pick(offer.capsules.count - 1, at: at(minute))
             minute += 1
         }
         XCTAssertTrue(d.allCollected)
-        XCTAssertEqual(Set(d.completions.keys), ["eyes:10", "mouth:10", "neck:10", "back:10", "all:51"])
+        XCTAssertEqual(Set(d.completions.keys), ["eyes:16", "mouth:15", "neck:14", "back:16", "all:82"])
         XCTAssertNil(d.diaryCompletions.last?.slot, "everything last")
     }
 

@@ -3,8 +3,11 @@
 //
 // src/helpers.js, engine.js and live.js are copied unchanged from the 3D方案 expression preview
 // (project files 健康宠物/3D方案/expressions-v2/src, helpers = the pet-svg3d block of the built
-// preview page). src/decor.js (the wearable decorations, PRD §5.4) is copied unchanged from
-// 健康宠物/3D方案/decor-v1/workbench/src. They are scripts that expect open-bot-avatar's functions in scope, so they are
+// preview page). src/decor.js (the wearable decorations, PRD §5.4) came from
+// 健康宠物/3D方案/decor-v1/workbench/src, with the engine additions batch 2 needs (2026-11-28: hat hx,
+// seatW and front; behind 'across' and side fy; flat tone, clipPet and petColorAt; pair and iconRot
+// wardrobe icons). src/decor2.js is batch 2 (31 decorations, project files previews/decor-batch2-src)
+// and must come after decor.js: it adds itself to DECOR and NECK_GEN. They are scripts that expect open-bot-avatar's functions in scope, so they are
 // joined after the library imports into one module, then bundled as a classic script.
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -23,7 +26,7 @@ const imports = [
   `import { silhouetteSeams } from '${lib('seams.js')}';`,
   `import { preparedVolume, DEFAULT_DEPTH } from '${lib('render.js')}';`,
 ].join('\n');
-const entry = [imports, src('helpers.js'), src('engine.js'), src('live.js'), src('decor.js'), src('bridge.js')].join('\n;\n');
+const entry = [imports, src('helpers.js'), src('engine.js'), src('live.js'), src('decor.js'), src('decor2.js'), src('bridge.js')].join('\n;\n');
 
 const out = await build({
   stdin: { contents: entry, resolveDir: here, sourcefile: 'pet-entry.js', loader: 'js' },

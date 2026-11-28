@@ -4,12 +4,22 @@ import XCTest
 /// The wardrobe's rules (PRD v0.3 §5.4, Dress up design v1 of 2026-11-12).
 final class DressUpTests: XCTestCase {
     func testCatalogueMatchesTheDecorations() {
-        XCTAssertEqual(Decor.all.count, 51)
-        XCTAssertEqual(Set(Decor.all.map(\.id)).count, 51)
-        XCTAssertEqual(Decor.of(.head).count, 11)
-        for slot in [DecorSlot.eyes, .mouth, .neck, .back] { XCTAssertEqual(Decor.of(slot).count, 10) }
+        // 51 from 2026-11-11 and batch 2 (节日与文化, 31) of 2026-11-28
+        XCTAssertEqual(Decor.all.count, 82)
+        XCTAssertEqual(Set(Decor.all.map(\.id)).count, 82)
+        XCTAssertEqual(Decor.of(.head).count, 21)
+        XCTAssertEqual(Decor.of(.eyes).count, 16)
+        XCTAssertEqual(Decor.of(.mouth).count, 15)
+        XCTAssertEqual(Decor.of(.neck).count, 14)
+        XCTAssertEqual(Decor.of(.back).count, 16)
         XCTAssertEqual(Decor.with(id: "party")?.slot, .head)
         XCTAssertEqual(Decor.with(id: "bandana")?.name, "Bandana")
+        XCTAssertEqual(Decor.with(id: "foxmask")?.slot, .head)
+        XCTAssertEqual(Decor.with(id: "jkribbon")?.slot, .neck)
+        XCTAssertEqual(Decor.with(id: "parrot")?.name, "Parrot")
+        // batch 2 follows batch 1 in each slot of the wardrobe
+        XCTAssertEqual(Decor.of(.head).first?.id, "santa")
+        XCTAssertEqual(Decor.of(.head).last?.id, "headdress")
         XCTAssertEqual(DecorSlot.mouth.title, "Mouth")
     }
 
@@ -39,9 +49,9 @@ final class DressUpTests: XCTestCase {
             for _ in 0..<5 { day += 1; d.collectPoint(day: "day-\(day)") }
             XCTAssertNotNil(d.draw(using: &generator))
         }
-        XCTAssertEqual(Set(d.owned).count, 51)
-        XCTAssertEqual(d.owned.count, 51)
-        XCTAssertEqual(d.draws, 50)
+        XCTAssertEqual(Set(d.owned).count, 82)
+        XCTAssertEqual(d.owned.count, 82)
+        XCTAssertEqual(d.draws, 81)
         XCTAssertFalse(d.collectPoint(day: "later"))
         XCTAssertFalse(d.canDraw)
     }
