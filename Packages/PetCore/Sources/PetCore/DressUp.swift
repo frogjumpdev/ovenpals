@@ -19,8 +19,8 @@ public struct Decor: Identifiable, Hashable, Sendable {
     /// The wardrobe picture in the asset catalogue.
     public var icon: String { "decor_\(id)" }
 
-    /// The 82 decorations, slot by slot in the wardrobe's fixed order: the 51 of 2026-11-11 (round 11),
-    /// then in each slot batch 2 (节日与文化, 31, finalised 2026-11-28; decor2.js on the pet page).
+    /// The 82 decorations (PRD §5.4, one set: the app is not out yet), slot by slot in the wardrobe's
+    /// fixed order. The pet page draws them from decor.js and decor2.js (节日与文化, finalised 2026-11-28).
     public static let all: [Decor] = {
         let list: [(DecorSlot, [(String, String)])] = [
             (.head, [("santa", "Santa hat"), ("halo", "Halo"), ("rain", "Rainy day"), ("bulb", "Bright idea"),
