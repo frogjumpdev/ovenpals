@@ -835,8 +835,6 @@ function fitPet(pet) {
  * until a rim point touches it. A hat worn at an angle (tilt°) keeps coming down until its high
  * side rests on the head too, at most as far as the tilt lifted it: no corner hangs in the air.
  */
-/** A big hat over a pet's own topper (placeDecor, `over`): how far it leans (degrees) and moves aside (of its width). */
-const OVER_TILT = 13, OVER_SHIFT = 0.06;
 function hatSeat(f, x0, rot, W, tilt = 0, deep = 5, zp = null, slant = false) {
   const a = rot * D2R, ux = Math.sin(a), uy = -Math.cos(a), px = Math.cos(a), py = Math.sin(a);
   // The rim's two ends rest on the head (as in round 1); a peak or knob between them may go up inside
@@ -933,10 +931,6 @@ function placeDecor(dec, f, ctx = {}) {
       // pudding's cherry, the bubble tea's straw): it sits in the middle of the head, as on any other
       // pet, and covers the topper. The other head things still sit beside it.
       const over = !!dec.over && !!f.o.topper;
-      // …worn at a jaunty angle (user, 2026-11-29: 「有点太方正了，可以适当歪一些」): it leans away from
-      // where the topper stands under it, toward the side the other head things sit on, and sits a
-      // little that way too
-      const side = over ? Math.sign((f.o.head?.x ?? f.ex) - f.ex) || 1 : 0;
       const head = over ? { x: f.ex, rot: 'auto', w: 1, k: 1, dy: 0 } : f.head;
       // k: a smaller hat than any pet gets otherwise, beside a topper that has to stay in view (the pudding's cherry)
       const own = over ? {} : f.o.items?.[dec.id] ?? {};
@@ -944,12 +938,12 @@ function placeDecor(dec, f, ctx = {}) {
       const s = W / dec.W0;
       // hx (batch 2: the fox mask): worn to one side of the head, as a fraction of its width (a pet
       // whose head things already sit beside a topper keeps its own x)
-      const x0 = own.x ?? (over ? head.x + side * OVER_SHIFT * W : f.o.head?.x == null && dec.hx ? head.x + dec.hx * W : head.x);
+      const x0 = own.x ?? (f.o.head?.x == null && dec.hx ? head.x + dec.hx * W : head.x);
       // the head's own lean under the hat ('auto': the main part's top, across the hat's width)
       const lean = (own.rot ?? head.rot) === 'auto'
         ? clamp(Math.atan2((f.topMain(x0 + W * 0.4) ?? 0) - (f.topMain(x0 - W * 0.4) ?? 0), W * 0.8) / D2R, -16, 16)
         : own.rot ?? head.rot;
-      const tilt = over ? side * OVER_TILT : (dec.tilt ?? 0) * (lean < -4 ? -1 : 1);
+      const tilt = (dec.tilt ?? 0) * (lean < -4 ? -1 : 1);
       const rot = lean + tilt;
       const zp = flatPlane(dec, f, x0, W);
       // deep: how far a peak may go up inside the hat (a slanted hat swallows the onigiri's tip, the mantou's swirl)
