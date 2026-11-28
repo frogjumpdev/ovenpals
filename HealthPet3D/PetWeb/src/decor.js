@@ -926,7 +926,9 @@ function placeDecor(dec, f, ctx = {}) {
       const own = f.o.items?.[dec.id] ?? {};
       const W = clamp(dec.fitW * f.w * f.head.w, dec.lo, dec.hi) * (own.k ?? f.head.k);
       const s = W / dec.W0;
-      const x0 = own.x ?? f.head.x;
+      // hx (batch 2: the fox mask): worn to one side of the head, as a fraction of its width (a pet
+      // whose head things already sit beside a topper keeps its own x)
+      const x0 = own.x ?? (f.o.head?.x == null && dec.hx ? f.head.x + dec.hx * W : f.head.x);
       // the head's own lean under the hat ('auto': the main part's top, across the hat's width)
       const lean = (own.rot ?? f.head.rot) === 'auto'
         ? clamp(Math.atan2((f.topMain(x0 + W * 0.4) ?? 0) - (f.topMain(x0 - W * 0.4) ?? 0), W * 0.8) / D2R, -16, 16)
@@ -935,14 +937,16 @@ function placeDecor(dec, f, ctx = {}) {
       const rot = lean + tilt;
       const zp = flatPlane(dec, f, x0, W);
       // deep: how far a peak may go up inside the hat (a slanted hat swallows the onigiri's tip, the mantou's swirl)
-      const seat = hatSeat(f, x0, rot, W * 0.92, tilt, (own.deep ?? f.o.head?.deep ?? dec.deep ?? 5) * s, zp, !!f.o.head?.slant);
+      // seatW (batch 2: the sombrero, the witch hat): only the crown rests on the head, the brim reaches past it
+      const seat = hatSeat(f, x0, rot, W * (dec.seatW ?? 0.92), tilt, (own.deep ?? f.o.head?.deep ?? dec.deep ?? 5) * s, zp, !!f.o.head?.slant);
       // sunk a little into a round head (the wrap covers it); on a flat top it stands right on the edge
       const foot = Math.max(...dec.pieces.filter((pc) => pc.d).map((pc) => analyzeBody(pc.d).bounds.maxY)) - dec.A[1];
       const sink = f.o.wrap === false ? 0.35 - foot * s : zp != null ? 0.6 * s : 1.8 * s;
       const P = [seat.x - seat.ux * sink, seat.y - seat.uy * sink + f.head.dy];
       // a hat with a tip that flops to one side (santa) flops away from the topper it sits beside
       const pl = { P, z: 0, rot, s, sz: 1, A: dec.A, mirror: !!dec.flip && x0 < f.ex - 4, zp };
-      if (zp != null) pl.zp = Math.max(zp, aboveNeed(f, dec, pl, !!f.o.cover));
+      // front (batch 2: the fox mask, worn over the side of the head): its whole face clears the head, not only what is above its foot
+      if (zp != null) pl.zp = Math.max(zp, aboveNeed(f, dec, pl, !!f.o.cover || !!dec.front));
       if (!dec.flat) pl.vols = wrapVols(f, dec, pl);
       return [pl];
     }
@@ -1066,7 +1070,7 @@ function placeDecor(dec, f, ctx = {}) {
       const A = dec.A;
       switch (dec.at) {
         case 'sides': {
-          const y = f.ey - 1;
+          const y = dec.fy != null ? f.top + f.h * dec.fy : f.ey - 1;
           const sp = f.spanAt(f.cx, y) || f.spanAt(f.ex, y) || [f.b.minX, f.b.maxX];
           const s = clamp((f.h * dec.fitH) / dec.W0, 0.75, 1.15);
           return [-1, 1].map((side) => ({ P: [side < 0 ? sp[0] + 4 : sp[1] - 4, y], rot: side * -8, s, mirror: side < 0, A, zFix }));
@@ -1082,6 +1086,12 @@ function placeDecor(dec, f, ctx = {}) {
           const s = clamp((f.w * 1.18) / dec.W0, 0.8, 1.5);
           const sy = clamp((f.bottom - 3 - y) / (dec.H0 * s), 0.5, 1);
           return [{ P: [f.cx, y], rot: 0, s, sy, A, zFix }];
+        }
+        case 'across': {
+          // batch 2: a long thing across the back (the witch's broom), through the middle of the body
+          // at rot°, long enough that both ends reach past the outline
+          const s = clamp((Math.hypot(f.w, f.h) * (dec.fitL ?? 1.2)) / dec.H0, 0.8, 1.6);
+          return [{ P: [f.cx + (dec.dx ?? 0) * f.w, f.top + f.h * (dec.fy ?? 0.5)], rot: dec.rot ?? 40, s, A, zFix }];
         }
         case 'shoulders': {
           // a tank behind each shoulder, half of it out past the outline
@@ -1409,20 +1419,23 @@ function stickerArt(dec, pet) {
 }
 /** A piece-built decoration drawn flat, in its own units: each piece filled (warm-grey rim where the
  *  piece has one), its paints clipped to it, back pieces (lower dz) first. Colours picked for this pet. */
-function flatArt(dec, pet, mirror = false) {
+function flatArt(dec, pet, mirror = false, ctx = {}) {
   return [...dec.pieces].sort((a, b) => (a.dz ?? 0) - (b.dz ?? 0)).map((pc) => {
     const g = pc.pivot && pc.dangle ? `<g data-sp="1" data-k="${pc.dangle}" data-px="${pc.pivot[0]}" data-py="${pc.pivot[1]}" data-m="${mirror ? 1 : 0}">` : '';
     const a = pc.anim;
     const an = a ? `<g data-an="${[a.r ?? 0, a.s ?? 0, a.s0 ?? 1, a.y ?? 0, a.o ?? 0, a.per ?? 1, a.ph ?? 0, a.px ?? 50, a.py ?? 50, a.w ?? 0].join(',')}">` : '';
-    return g + an + flatPiece(pc, pet) + (an ? '</g>' : '') + (g ? '</g>' : '');
+    return g + an + flatPiece(pc, pet, ctx) + (an ? '</g>' : '') + (g ? '</g>' : '');
   }).join('');
 }
 /** One piece, flat: a fill (rim: a darker edge; grow: an edge of its own colour), or a line (line =
  *  width). op: see-through (lenses, fairy wings). ink: the pet's eye colour (whiskers, a smile line). */
-function flatPiece(pc, pet) {
+function flatPiece(pc, pet, ctx = {}) {
   const inkC = pet ? pet.eyeColor || '#3B2A22' : '#3B2A22';
   // inkDark: a dark shape even on a pet with light eyes (the fangs' open mouth, so the white fangs show)
-  const color = pc.ink ? (pc.inkDark && luma(hexOf(inkC)) > 0.5 ? '#2A1D17' : inkC) : pet ? pickColor(pc.color, pc.alt, pet, pc.clash) : pc.color;
+  // tone (batch 2: the ahoge): the pet's own colour where it is worn, shaded by `tone`
+  const color = pc.ink ? (pc.inkDark && luma(hexOf(inkC)) > 0.5 ? '#2A1D17' : inkC)
+    : pc.tone != null && ctx.tone ? (pc.tone ? shadeC(ctx.tone, pc.tone) : ctx.tone)
+    : pet ? pickColor(pc.color, pc.alt, pet, pc.clash) : pc.color;
   const ink = pc.ink && !pet ? ' data-ink="1"' : '';
   let out;
   if (pc.line) out = `<path d="${pc.d}" fill="none" stroke="${color}" stroke-width="${pc.line}" stroke-linecap="round" stroke-linejoin="round"${ink ? ' data-inkline="1"' : ''}/>`;
@@ -1437,7 +1450,28 @@ function flatPiece(pc, pet) {
     out = `<path d="${pc.d}" fill="${color}" fill-rule="${rule}"${edge}${ink}/>`
       + (paints ? `<clipPath id="${cid}"><path d="${pc.d}" clip-rule="${rule}"/></clipPath><g clip-path="url(#${cid})">${paints}</g>` : '');
   }
+  if (pc.clipPet && ctx.clip) out = `<g clip-path="url(#${ctx.clip})">${out}</g>`;
   return pc.op != null ? `<g opacity="${pc.op}">${out}</g>` : out;
+}
+/** Batch 2: the pet's own colour at (x, y): a part of its own colour (the cherry, the chili's
+ *  calyx), else its body colour under its paints (a crust rim, a frosting band, the cap). */
+function petColorAt(f, pet, x, y) {
+  const parts = f.vol.parts;
+  for (let i = parts.length - 1; i >= 0; i--) {
+    if (i === f.vol.eyePart || !isInside(parts[i].polys, x, y)) continue;
+    if (pet.partColors?.[i]) return pet.partColors[i];
+  }
+  let c = pet.color;
+  const near = (r) => [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]].some(([u, v]) => !isInside(f.main.polys, x + u * r, y + v * r));
+  for (const p of pet.paints || []) {
+    if ((p.part ?? 0) !== f.vol.eyePart) continue;
+    if (p.within && !(x >= p.within[0] && x <= p.within[2] && y >= p.within[1] && y <= p.within[3])) continue;
+    if (p.rect ? x >= p.rect[0] && x <= p.rect[2] && y >= p.rect[1] && y <= p.rect[3]
+      : p.circle ? Math.hypot(x - p.circle[0], y - p.circle[1]) <= p.circle[2]
+      : p.rim ? near(p.rim)
+      : p.path ? isInside(analyzeBody(p.path).polys, x, y) : false) c = p.color;
+  }
+  return c;
 }
 /** Bounds of a path (control points included; an arc as a circle about its chord's middle). */
 function pathBox(d) {
@@ -1494,7 +1528,16 @@ function flatMarkup(dec, f, pls, pet) {
     });
     boxes.push([Math.min(...pts.map((q) => q[0])) - m, Math.min(...pts.map((q) => q[1])) - m, Math.max(...pts.map((q) => q[0])) + m, Math.max(...pts.map((q) => q[1])) + m]);
     const tf = `translate(${r2(pl.P[0])} ${r2(pl.P[1])}) rotate(${r2(pl.rot)}) scale(${r4(sx)} ${r4(sy)}) translate(${r2(-A[0])} ${r2(-A[1])})`;
-    groups.push(`<g transform="${tf}">${flatArt(own, pet, pl.mirror)}</g>`);
+    // batch 2: the pet's colour under the piece (tone), its outline in the piece's units (clipPet)
+    const ctx = {};
+    if (pet && own.pieces.some((pc) => pc.tone != null)) ctx.tone = petColorAt(f, pet, pl.P[0], pl.P[1] + (pl.toneDy ?? 1.6));
+    let clipDef = '';
+    if (own.pieces.some((pc) => pc.clipPet)) {
+      ctx.clip = `dk${++decorUid}`;
+      const inv = `translate(${r2(A[0])} ${r2(A[1])}) scale(${r4(1 / sx)} ${r4(1 / sy)}) rotate(${r2(-pl.rot)}) translate(${r2(-pl.P[0])} ${r2(-pl.P[1])})`;
+      clipDef = `<clipPath id="${ctx.clip}"><path d="${f.def.body.path}" transform="${inv}"/></clipPath>`;
+    }
+    groups.push(`<g transform="${tf}">${clipDef}${flatArt(own, pet, pl.mirror, ctx)}</g>`);
   }
   const x = Math.min(...boxes.map((q) => q[0])), y = Math.min(...boxes.map((q) => q[1]));
   const w = Math.max(...boxes.map((q) => q[2])) - x, h = Math.max(...boxes.map((q) => q[3])) - y;
@@ -1925,7 +1968,20 @@ function flatIcon(dec, size) {
   let art = flatArt(dec, null), bx = artBox(dec);
   if (dec.at === 'sides') { art = art + `<g transform="translate(100 0) scale(-1 1)">${art}</g>`; bx = [100 - bx[2], bx[1], bx[2], bx[3]]; }
   if (dec.at === 'roll') { art = art + `<g transform="translate(100 0) scale(-1 1)">${art}</g>`; bx = [Math.min(bx[0], 100 - bx[2]), bx[1], Math.max(bx[2], 100 - bx[0]), bx[3]]; }
+  if (dec.place === 'pair') {
+    // batch 2 (antlers, antennae): the pair as worn, the left one drawn, the right mirrored
+    const k = (dec.sep * dec.W0) / 2, one = art;
+    art = `<g transform="translate(${-k} 0) rotate(${-dec.splay} 50 60)">${one}</g><g transform="translate(${100 + k} 0) scale(-1 1) rotate(${-dec.splay} 50 60)">${one}</g>`;
+    bx = [Math.min(bx[0] - k - 4, 100 - bx[2] + k - 4), bx[1] - 2, Math.max(bx[2] + k + 4, 100 - bx[0] + k + 4), bx[3]];
+  }
   if (dec.at === 'shoulders') { art = `<g transform="translate(-8 0)">${art}</g><g transform="translate(8 0)">${art}</g>`; bx = [bx[0] - 8, bx[1], bx[2] + 8, bx[3]]; }
+  // iconRot (batch 2: the broom): a long thin piece lies on the diagonal so it fills its chip
+  if (dec.iconRot) {
+    const a = dec.iconRot * D2R, c = Math.cos(a), sn = Math.sin(a), cx = (bx[0] + bx[2]) / 2, cy = (bx[1] + bx[3]) / 2;
+    const pts = [[bx[0], bx[1]], [bx[2], bx[1]], [bx[0], bx[3]], [bx[2], bx[3]]].map(([x, y]) => [cx + c * (x - cx) - sn * (y - cy), cy + sn * (x - cx) + c * (y - cy)]);
+    art = `<g transform="rotate(${dec.iconRot} ${r2(cx)} ${r2(cy)})">${art}</g>`;
+    bx = [Math.min(...pts.map((q) => q[0])), Math.min(...pts.map((q) => q[1])), Math.max(...pts.map((q) => q[0])), Math.max(...pts.map((q) => q[1]))];
+  }
   if (dec.at === 'spine') {
     art = `<g transform="translate(-10 4) rotate(-28 50 60) scale(.85)" transform-origin="50 60">${art}</g><g transform="translate(10 4) rotate(28 50 60)">${art}</g>` + art;
     bx = [bx[0] - 14, bx[1], bx[2] + 14, bx[3] + 4];
@@ -1950,7 +2006,7 @@ function decorIcon(dec, size = 40) {
     const k = dec.W0 / 2 + 0.6;
     return `<svg viewBox="${r2(50 - k)} ${r2(50 - k)} ${r2(2 * k)} ${r2(2 * k)}" width="${size}" height="${size}" aria-hidden="true"><g transform="rotate(${dec.tilt ?? 0} 50 50)">${stickerArt(dec)}</g></svg>`;
   }
-  if (['specs', 'muzzle', 'collar', 'behind'].includes(dec.place)) return flatIcon(dec, size);
+  if (['specs', 'muzzle', 'collar', 'behind'].includes(dec.place) || (dec.b2 && dec.flat)) return flatIcon(dec, size);
   if (dec.place === 'orbit') {
     const pc = dec.pieces[0], one = (x, y, k) => `<path d="${pc.d}" fill="${pc.color}" transform="translate(${x} ${y}) scale(${k}) translate(-50 -50)"/>`;
     return `<svg viewBox="30 36 40 28" width="${size}" height="${size}" aria-hidden="true"><ellipse cx="50" cy="50" rx="15" ry="4.4" fill="none" stroke="${pc.color}" stroke-width=".8" stroke-dasharray="1.6 2.2" opacity=".55"/>`

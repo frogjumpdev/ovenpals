@@ -19,25 +19,37 @@ public struct Decor: Identifiable, Hashable, Sendable {
     /// The wardrobe picture in the asset catalogue.
     public var icon: String { "decor_\(id)" }
 
-    /// The 51 decorations of 2026-11-11 (round 11), slot by slot in the wardrobe's fixed order.
+    /// The 82 decorations, slot by slot in the wardrobe's fixed order: the 51 of 2026-11-11 (round 11),
+    /// then in each slot batch 2 (节日与文化, 31, finalised 2026-11-28; decor2.js on the pet page).
     public static let all: [Decor] = {
         let list: [(DecorSlot, [(String, String)])] = [
             (.head, [("santa", "Santa hat"), ("halo", "Halo"), ("rain", "Rainy day"), ("bulb", "Bright idea"),
                      ("butterfly", "Butterfly"), ("crown", "Crown"), ("horns", "Devil horns"), ("party", "Party hat"),
-                     ("tophat", "Top hat"), ("chef", "Chef hat"), ("cowboy", "Cowboy hat")]),
+                     ("tophat", "Top hat"), ("chef", "Chef hat"), ("cowboy", "Cowboy hat"),
+                     ("witch", "Witch hat"), ("antlers", "Reindeer antlers"), ("lantern", "Red lantern"),
+                     ("clownhat", "Jester hat"), ("ahoge", "Ahoge"), ("foxmask", "Fox mask"), ("antennae", "Alien antennae"),
+                     ("piratehat", "Pirate hat"), ("sombrero", "Sombrero"), ("headdress", "Feather headdress")]),
             (.eyes, [("glasses", "Round glasses"), ("wildshades", "Wild shades"), ("starglasses", "Star glasses"),
                      ("sunglasses", "Cool shades"), ("snorkel", "Snorkel mask"), ("skigoggles", "Ski goggles"),
                      ("monocle", "Monocle"), ("glasses3d", "3D glasses"), ("nerdglasses", "Nerd glasses"),
-                     ("sportglasses", "Sport shades")]),
+                     ("sportglasses", "Sport shades"),
+                     ("heromask", "Hero mask"), ("clownpaint", "Clown face paint"), ("pumpkinglasses", "Pumpkin glasses"),
+                     ("pixelshades", "Pixel shades"), ("steamgoggles", "Steampunk goggles"), ("eyepatch", "Eye patch")]),
             (.mouth, [("beard", "White beard"), ("mustache", "Mustache"), ("thermometer", "Thermometer"),
                       ("toothbrush", "Toothbrush"), ("bubblegum", "Bubble gum"), ("rose", "Rose"), ("whiskers", "Whiskers"),
-                      ("fangs", "Fangs"), ("pacifier", "Pacifier"), ("lollipop", "Lollipop")]),
+                      ("fangs", "Fangs"), ("pacifier", "Pacifier"), ("lollipop", "Lollipop"),
+                      ("clownnose", "Clown nose"), ("blower", "Party blower"), ("hongbao", "Red envelope"),
+                      ("dango", "Dango"), ("foxtail", "Foxtail grass")]),
             (.neck, [("bowtie", "Bow tie"), ("medal", "Gold medal"), ("scarf", "Scarf"), ("bellcollar", "Bell collar"),
                      ("pearls", "Pearls"), ("necktie", "Necktie"), ("lei", "Lei"), ("locket", "Locket"),
-                     ("towel", "Gym towel"), ("bandana", "Bandana")]),
+                     ("towel", "Gym towel"), ("bandana", "Bandana"),
+                     ("ruff", "Clown ruff"), ("sailor", "Sailor collar"), ("luckyknot", "Lucky knot"),
+                     ("jkribbon", "School ribbon")]),
             (.back, [("wings", "Angel wings"), ("tail", "Devil tail"), ("backpack", "Backpack"), ("cape", "Hero cape"),
                      ("vampcape", "Vampire cape"), ("fairywings", "Fairy wings"), ("jetpack", "Jetpack"),
-                     ("surfboard", "Surfboard"), ("barbell", "Barbell"), ("pinwheel", "Pinwheel")]),
+                     ("surfboard", "Surfboard"), ("barbell", "Barbell"), ("pinwheel", "Pinwheel"),
+                     ("broom", "Witch's broom"), ("pennant", "Circus pennant"), ("magicbow", "Magical bow"),
+                     ("giftsack", "Gift sack"), ("guitar", "Electric guitar"), ("parrot", "Parrot")]),
         ]
         return list.flatMap { slot, items in items.map { Decor(id: $0.0, slot: slot, name: $0.1) } }
     }()
@@ -90,7 +102,7 @@ public struct DressUp: Codable, Equatable, Sendable {
     public var wishes: [String: WishUse] = [:]
     /// The last time Dress up was opened: coins that came in after it fly in, and light the dot.
     public var lastVisit: Date?
-    /// A place, or the whole wardrobe, collected: "head:11", "all:51" (how many it had then) → when.
+    /// A place, or the whole wardrobe, collected: "head:21", "all:82" (how many it had then) → when.
     public var completions: [String: Date] = [:]
 
     public init() {}
