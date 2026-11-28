@@ -231,7 +231,7 @@ PRD v0.3 §10.3「已定、还没做」分四批做，这是第 1 批「只读�
   ready = 存了 2 枚、今天的 3 枚进场时飞进来、留着 1 枚许愿币；short = 今天打开那 1 枚飞进来；many = 6 天没来，14 枚（3 枚飞，其余一摞 +11 more）；
   wish = 自律周的许愿币到了；last = 只差一件、3 枚；all = 全齐；gift = 第一次进 Dress up 的新用户）、`-hp3dRoute dress:toast`、
   `-hp3dDressSlot eyes`、`-hp3dDressNote dress|locked`、`-hp3dDressWish <装饰 id>`（用许愿币换这件）加 `-hp3dDressTwist YES`（胶囊自己拧开）、
-  `-hp3dDressMachine YES`（进场动画完了打开扭蛋机）、`-hp3dMachineAuto YES`（扭蛋机里旋钮和胶囊自己转、自己拧）。
+  `-hp3dDressMachine YES`（进场动画完了打开扭蛋机）、`-hp3dMachineAuto YES`（扭蛋机里硬币投完自己转旋钮、挑中间那颗、自己拧开）。
   预置数据也写进 iCloud 键值存储：模拟器的 iCloud 值卸载重装也还在，不写的话启动时一合并又回到上次的衣柜。
   `tools/sim-shots.sh` 每次启动都带 `-hp3dDressUp ready`，第 7 组是 Dress up。
 

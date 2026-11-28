@@ -255,11 +255,12 @@ struct DressToast: View {
     let text: String
 
     var body: some View {
+        // one line, as in the design: a long one shrinks rather than wrapping over the pet's hat
         Text(text)
             .scaledFont(13.5, .bold)
             .foregroundStyle(Jade.onPrimary)
-            .lineLimit(2)
-            .multilineTextAlignment(.center)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
             .background(Capsule().fill(Jade.primary))

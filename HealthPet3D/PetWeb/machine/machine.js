@@ -461,6 +461,8 @@ async function armMachine(fresh) {
     renderSources(true);
   }
   M.busy = false;
+  // Machine.auto(true) can come while the coins are still going in: it turns the knob once they are
+  if (S.autoplay && M.ready && !M.spinning) setTimeout(() => { if (!stale(g) && S.autoplay) autoTurn(); }, 400);
 }
 function takeOffer(offer) {
   S.offer = { items: offer.items.slice(), welcome: !!offer.welcome };
@@ -550,6 +552,8 @@ async function spun() {
   setPrompt('Pick one', ids.length === 2 ? 'The other one goes back in' : 'The other two go back in');
   addCapLabels();
   M.drops.forEach(c => { c.style.cursor = 'pointer'; c.addEventListener('click', () => choose(c), { once: true }); c.addEventListener('keydown', e => { if (e.key === 'Enter') choose(c); }); });
+  // the debug demo (Machine.auto) picks the middle one
+  if (S.autoplay) setTimeout(() => { if (!stale(g) && S.autoplay && !M.chosen) choose(M.drops[Math.floor(ids.length / 2)]); }, 900);
 }
 // the dome swirls once; the capsules nearest the bottom gate go out, one after another
 async function release(ids) {

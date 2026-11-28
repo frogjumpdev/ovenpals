@@ -72,7 +72,6 @@ struct DressUpScreen: View {
             ScrollView {
                 VStack(spacing: 12) {
                     header
-                        .id("top")
                     stage(pet)
                         .background(mark("stage"))
                     tabs(pet)
@@ -83,6 +82,8 @@ struct DressUpScreen: View {
                 .padding(.horizontal, Metrics.gutter)
                 .padding(.top, 8)
                 .padding(.bottom, 10)
+                // the very top, padding included (the header's own top is 8 pt lower)
+                .id("top")
             }
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.hidden)
@@ -213,7 +214,8 @@ struct DressUpScreen: View {
                 let on = s == slot
                 let worn = wardrobe.worn(s, on: pet.id).flatMap(Decor.with(id:))
                 let count = wardrobe.count(s)
-                let have = count.have, all = count.all
+                // a wished item counts once its capsule is open and it is on
+                let have = count.have - (revealing.flatMap(Decor.with(id:))?.slot == s ? 1 : 0), all = count.all
                 Button { slot = s; note = nil } label: {
                     VStack(spacing: 2) {
                         Group {
@@ -501,7 +503,13 @@ struct DressUpScreen: View {
                 }
             }
             busy = false
-            if came.wishCoins > 0 { await wishArrives(pet) } else { pillWish = nil }
+            if came.wishCoins > 0 {
+                // the coins' toast is read first, then the wish coin takes the page
+                if toast != nil { try? await Task.sleep(for: .seconds(1.3)) }
+                await wishArrives(pet)
+            } else {
+                pillWish = nil
+            }
         }
     }
 
@@ -650,6 +658,8 @@ struct DressUpScreen: View {
     /// A disciplined week's wish coin: a big star coin over the pet (who hops), then the sheet.
     private func wishArrives(_ pet: Pet3D) async {
         busy = true
+        toastRun += 1
+        withAnimation(.easeOut(duration: 0.15)) { toast = nil }
         wishArrival = .start
         try? await Task.sleep(for: .milliseconds(40))
         withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.9, bounce: 0.3)) { wishArrival = .coin }
@@ -772,6 +782,9 @@ struct DressUpScreen: View {
         guard let gain = model.dressUp.useWish(on: decor.id) else { return }
         busy = true
         revealing = decor.id
+        // 「Twist to open」 takes the toast's place
+        toastRun += 1
+        withAnimation(.easeOut(duration: 0.15)) { toast = nil }
         let from = CGPoint(x: tile.midX, y: tile.midY)
         opening = WishOpening(item: decor.id, from: from)
         Cues.pick.play()
@@ -955,7 +968,7 @@ struct DressUpScreen: View {
                         .fill(Jade.scrim, style: FillStyle(eoFill: true))
                         .accessibilityHidden(true)
                     WelcomeCaption(pet: pet,
-                                   text: "Here’s your capsule machine, and three coins to start. Tap it for your first item.")
+                                   text: "Here’s your capsule machine, and \(Self.spelled(wardrobe.coins)) coins to start. Tap it for your first item.")
                         .frame(width: min(270, geo.size.width - 48))
                         .position(x: geo.size.width / 2, y: hole.minY - 14 - 70)
                 }
@@ -963,6 +976,14 @@ struct DressUpScreen: View {
             .allowsHitTesting(false)
             .transition(.opacity)
         }
+    }
+
+    /// "three": the welcome's three coins, and today's own that came with them ("four").
+    private static func spelled(_ n: Int) -> String {
+        let words = NumberFormatter()
+        words.numberStyle = .spellOut
+        words.locale = Locale(identifier: "en")
+        return words.string(from: NSNumber(value: n)) ?? "\(n)"
     }
 
     // MARK: - Toast
@@ -973,7 +994,7 @@ struct DressUpScreen: View {
             DressToast(text: toast)
                 .frame(maxWidth: stage.width - 32)
                 .fixedSize(horizontal: false, vertical: true)
-                .position(x: stage.midX, y: stage.minY + 26)
+                .position(x: stage.midX, y: stage.minY + 22)
                 .transition(.opacity.combined(with: .offset(y: -6)))
                 .id(toastRun)
         }
