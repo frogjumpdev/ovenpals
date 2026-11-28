@@ -404,5 +404,17 @@ window.Pet = {
   status() { return dir ? dir.status() : null; },
 };
 
-Object.assign(cfg, window.PET_INIT || {});
+// a page that shows the pet in a frame (the capsule machine) passes its settings in the address: pet.html#init={…}
+function hashInit() {
+  const m = /[#&]init=([^&]*)/.exec(location.hash);
+  if (!m) return {};
+  try { return JSON.parse(decodeURIComponent(m[1])); } catch { return {}; }
+}
+Object.assign(cfg, window.PET_INIT || hashInit());
+// …and drives it with messages (a frame on a file can't call into its parent's file directly)
+window.addEventListener('message', (e) => {
+  if (e.source !== window.parent || window.parent === window) return;
+  const c = e.data && e.data.petCall;
+  if (Array.isArray(c) && typeof window.Pet[c[0]] === 'function') window.Pet[c[0]](...c.slice(1));
+});
 mount();

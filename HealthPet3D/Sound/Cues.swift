@@ -113,14 +113,46 @@ enum Cues {
     /// selection tap is the wardrobe's own (DressUpScreen).
     static func wearOn(_ slot: String) -> Cue { Cue(file: "wear_on_\(slot)", tier: .light) }
     static let wearOff = Cue(file: "wear_off", tier: .light)
-    /// A tap on Draw without enough points: a soft rubbery "pf", never an error.
+    /// A soft rubbery "pf", never an error.
     static let softNo = Cue(file: "soft_no", tier: .light, taps: [.init(0, .soft, 0.3)])
-    static let giftDrop = Cue(file: "gift_drop", tier: .booking, taps: [.init(0, .soft, 0.7), .init(0.15, .soft, 0.3)])
-    /// The beads in the box, once per wobble of the gift card's box.
-    static let giftShake = Cue(file: "gift_shake_loop", tier: .light,
-                               taps: [0.05, 0.27, 0.49, 0.95, 1.17].map { Haptics.Tap($0, .light, 0.3) })
-    /// Its success tap is the gift card's own (GiftSheet).
-    static let giftOpen = Cue(file: "gift_open", tier: .celebration)
+    /// A capsule (or a wish capsule) pops open.
+    static let giftOpen = Cue(file: "gift_open", tier: .celebration, taps: [.init(0, .success, 1)])
+
+    // MARK: The capsule machine and its coins (design v6, 2026-11-27: nine new sounds)
+
+    /// A coin lands in the machine pill at the bottom of Dress up.
+    static let coinIn = Cue(file: "coin_in", tier: .light, taps: [.init(0, .light, 0.5)])
+    /// The pill has three coins now: Ready to spin.
+    static let bubbleUp = Cue(file: "bubble_up", tier: .light)
+    static let pick = Cue(file: "pick", tier: .light, taps: [.init(0, .selection, 0.4)])
+    /// The wish capsule lands on the stage.
+    static let dropTok = Cue(file: "drop_tok_1", tier: .light, taps: [.init(0, .soft, 0.4)])
+    /// Every 30° of twisting a capsule open.
+    static let twistTick = Cue(file: "twist_tick", tier: .light, taps: [.init(0, .selection, 0.4)])
+    /// A disciplined week's wish coin arrives: the week's chime, then a coin.
+    static func wishArrives() {
+        weekDone.play(gain: 0.9, haptics: false)
+        Haptics.shared.tap(.light, 0.5)
+        coinIn.play(after: 0.65)
+    }
+
+    /// What the machine's page asks for: a file by name (`coin_slot` + 0…2, `drop_tok` + 0…2,
+    /// `knob_tick` + 1…8 are numbered files), `wish` the two above. Its haptics come separately.
+    static func machine(_ name: String, arg: Int, gain: Float) {
+        let file: String
+        switch name {
+        case "wish": return wishArrives()
+        case "coin_slot", "drop_tok": file = "\(name)_\(min(max(arg, 0), 2))"
+        case "knob_tick": file = "knob_tick_\(min(max(arg, 1), 8))"
+        default: file = name
+        }
+        let tier: Sounds.Tier = switch name {
+        case "gift_open", "big_cheer", "week_done": .celebration
+        case "coin_slot", "knob_clunk", "drop_tok", "bubble_up": .booking
+        default: .light
+        }
+        Sounds.shared.play(file, tier: tier, gain: gain)
+    }
 
     // MARK: Touching the pet: haptics only for now
 

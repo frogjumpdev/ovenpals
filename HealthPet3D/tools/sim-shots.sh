@@ -59,9 +59,9 @@ now() { perl -MTime::HiRes=time -e 'printf "%.2f", time'; }
 
 # launch <log name> [app arguments...]   (the first open and the home tour are skipped unless
 # -3d.onboarded NO / -3d.tourDone NO is passed: a later argument wins over an earlier one)
-# Every launch starts from the same wardrobe (-hp3dDressUp ready: 7 points, 23 items, the Dress up
-# design's outfits), written to iCloud too: the simulator keeps its iCloud values across installs,
-# and a fresh wardrobe would put the welcome gift on every home shot. Part 7 passes others.
+# Every launch starts from the same wardrobe (-hp3dDressUp ready: 23 items, the Dress up design's
+# outfits, 5 coins of which today's 3 fly in, a wish coin), written to iCloud too: the simulator
+# keeps its iCloud values across installs. Part 7 passes others.
 # Returns once the first frame is on screen, so the sleeps below count from there.
 launch() {
   local name="$1"; shift
@@ -215,55 +215,61 @@ sleep 3;   shot 19-today-fix-sheet
 launch story -hp3dRoute share -3d.share.story YES -3d.appearance light
 sleep 2;   shot 20-share-story
 
-# 7. Dress up (PRD v0.3 §5.4, design v1 D03–D13): the page, a locked item's note, how points work,
-# short of points, the gift card (box, open, the last item), all collected, then the dressed pets on
-# Pets (with the Draw row), Toast's page and the share cards, and the welcome gift on home after the
-# tour. Pets tiles and share cards take their dressed pictures from a hidden second web view the
-# first time: the sleeps there are longer.
+# 7. Dress up (PRD v0.5 §5.4) and the capsule machine (design v6): coins flying in, the wish coin, a wish capsule, the
+# machine, the first visit; then Pets, Toast's page and the share cards with the dressed pictures.
+# Pets tiles and share cards take their dressed pictures from a hidden second web view the first
+# time: the sleeps there are longer.
 xcrun simctl ui "$UDID" appearance light
-launch dress -hp3dRoute dress:toast -3d.appearance light
-pet_ready dress
-sleep 4;   shot 21-dressup
-launch dress-locked -hp3dRoute dress:toast -hp3dDressSlot eyes -hp3dDressNote locked -3d.appearance light
+launch dress-coins -hp3dRoute dress:toast -3d.appearance light
+pet_ready dress-coins
+sleep 1.6; shot 21-dressup-coins-flying
+sleep 3;   shot 22-dressup-ready
+launch dress-locked -hp3dRoute dress:toast -hp3dDressUp short -hp3dDressSlot eyes -hp3dDressNote locked -3d.appearance light
 pet_ready dress-locked
-sleep 3;   shot 22-dressup-eyes-locked
-launch dress-points -hp3dRoute dress:toast -hp3dDressNote points -3d.appearance light
-pet_ready dress-points
-sleep 3;   shot 23-dressup-points-note
-launch dress-short -hp3dRoute dress:toast -hp3dDressUp short -3d.appearance light
-pet_ready dress-short
-sleep 3;   shot 24-dressup-short
-launch gift-box -hp3dRoute dress:toast -hp3dDressGift YES -3d.appearance light
-pet_ready gift-box
-sleep 3;   shot 25-gift-box
-launch gift-open -hp3dRoute dress:toast -hp3dDressGift YES -hp3dGiftOpen YES -3d.appearance light
-pet_ready gift-open
-sleep 5;   shot 26-gift-open
-launch gift-last -hp3dRoute dress:toast -hp3dDressUp last -hp3dDressGift YES -hp3dGiftOpen YES -3d.appearance light
-pet_ready gift-last
-sleep 5;   shot 27-gift-last
+sleep 4;   shot 23-dressup-eyes-locked
+launch dress-many -hp3dRoute dress:toast -hp3dDressUp many -3d.appearance light
+pet_ready dress-many
+sleep 2.6; shot 24-dressup-coin-stack
+launch dress-wish -hp3dRoute dress:toast -hp3dDressUp wish -3d.appearance light
+pet_ready dress-wish
+sleep 3;   shot 25-dressup-wish-coin
+launch dress-twist -hp3dRoute dress:toast -hp3dDressWish santa -3d.appearance light
+pet_ready dress-twist
+sleep 7;   shot 26-dressup-twist-to-open
+launch dress-wished -hp3dRoute dress:toast -hp3dDressWish santa -hp3dDressTwist YES -3d.appearance light
+pet_ready dress-wished
+sleep 9.6; shot 27-dressup-wish-open
+launch machine -hp3dRoute dress:toast -hp3dDressMachine YES -3d.appearance light
+pet_ready machine
+sleep 9;   shot 28-machine-ready
+launch machine-auto -hp3dRoute dress:toast -hp3dDressMachine YES -hp3dMachineAuto YES -3d.appearance light
+pet_ready machine-auto
+sleep 16;  shot 29-machine-result
+launch dress-first -hp3dRoute dress:toast -hp3dDressUp gift -3d.appearance light
+pet_ready dress-first
+sleep 5;   shot 30-dressup-first-visit
+launch dress-last -hp3dRoute dress:toast -hp3dDressUp last -hp3dDressMachine YES -hp3dMachineAuto YES -3d.appearance light
+pet_ready dress-last
+sleep 16;  shot 31-machine-last-item
 launch dress-all -hp3dRoute dress:toast -hp3dDressUp all -hp3dDressSlot back -3d.appearance light
 pet_ready dress-all
-sleep 3;   shot 28-dressup-all
+sleep 3;   shot 32-dressup-all
 launch dressed-pets -hp3dRoute pets -3d.appearance light
-sleep 12;  shot 29-pets-dressed
+sleep 12;  shot 33-pets-dressed
 launch dressed-toast -hp3dRoute pet:toast -3d.appearance light
 pet_ready dressed-toast
-sleep 4;   shot 30-pet-toast-dressed
+sleep 4;   shot 34-pet-toast-dressed
 for card in week pets; do
   launch "dressed-share-$card" -hp3dRoute share -hp3dShareCard "$card" -3d.appearance light
-  sleep 12; shot "31-share-$card-dressed"
+  sleep 12; shot "35-share-$card-dressed"
 done
-launch home-gift -hp3dDressUp gift -3d.appearance light
-pet_ready home-gift
-sleep 8;   shot 32-home-welcome-gift
 xcrun simctl ui "$UDID" appearance dark
 launch dress-dark -hp3dRoute dress:toast -3d.appearance dark
 pet_ready dress-dark
-sleep 4;   shot 33-dressup-dark
-launch gift-open-dark -hp3dRoute dress:toast -hp3dDressGift YES -hp3dGiftOpen YES -3d.appearance dark
-pet_ready gift-open-dark
-sleep 5;   shot 34-gift-open-dark
+sleep 5;   shot 36-dressup-dark
+launch machine-dark -hp3dRoute dress:toast -hp3dDressMachine YES -3d.appearance dark
+pet_ready machine-dark
+sleep 9;   shot 37-machine-dark
 fi
 
 # 8. The bubble and Settings redesign (bubble-settings-v1, decided 2026-11-16), light and dark: the

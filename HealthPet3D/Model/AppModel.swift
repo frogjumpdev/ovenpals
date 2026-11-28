@@ -385,6 +385,12 @@ final class AppModel {
             : (log, Set(finishedWeeks))
         activityLog = allLog
         disciplinedWeekStarts = allWeeks
+        // the capsule machine's coins: a workout, an on-time night, a red day rested, a
+        // disciplined week's wish coin (PRD v0.5 §5.4); never from demo days
+        if dataMode == .live {
+            dressUp.collectHealthCoins(records: book.records, activityLog: allLog, leaveDays: leave,
+                                       disciplinedWeeks: allWeeks, calendar: tracker.calendar, now: now)
+        }
         activityProgress = ActivityProgress.all(log: allLog, disciplinedWeeks: allWeeks, weekStart: tracker.weekStart(for:))
 
         if recordMemories {
