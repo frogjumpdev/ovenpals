@@ -11,6 +11,8 @@
      (data-keep, set by paintParts) is always drawn, whatever the frame's slice culling says.
      Without it the waffle's grid, the baguette's cuts, the coffee bean's seam etc. disappear. */
   svg[data-keep] { display: block !important; }
+  /* a big hat covers the pet's own topper (decor.js, mountDecor): the topper's slices go under it */
+  [data-stack] > svg[data-topper] { display: none !important; }
   /* a low week (没电): the home floor is paler; the pet itself is never changed */
   #stage.low [data-rug] { opacity: .5; }
 </style>
