@@ -151,6 +151,10 @@ public struct DressUp: Codable, Equatable, Sendable {
 
     // MARK: - Changes
 
+    // collectPoint, draw and giveWelcome are the old points' rules (PRD v0.3): the app gave them up
+    // for the capsule machine on 2026-11-29. They stay for the tests that build old wardrobes, whose
+    // point days and draws still count as coins (see CapsuleMachine.swift).
+
     /// Today's point; false when it was already collected, or everything is (points stop then).
     @discardableResult
     public mutating func collectPoint(day: String) -> Bool {

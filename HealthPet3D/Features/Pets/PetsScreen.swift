@@ -16,13 +16,6 @@ struct PetsScreen: View {
         PageScroll {
             PageHeader(title: "Pets", count: "\(unlocked.count)")
                 .padding(.bottom, 4)
-            // enough points for a draw: straight into the main pet's Dress up (PRD v0.3 §5.4, D01)
-            if model.dressUp.canDraw {
-                NavigationLink(value: Route.dressUp(model.mainPet3D.id)) {
-                    DrawRow(points: model.dressUp.points, petName: model.mainPet3D.name)
-                }
-                .buttonStyle(.plain)
-            }
             LazyVGrid(columns: columns, spacing: 10) {
                 ForEach(unlocked, id: \.pet.id) { record in
                     NavigationLink(value: Route.pet(record.pet.id)) {
@@ -40,41 +33,6 @@ struct PetsScreen: View {
             }
         }
         .onAppear { home.markSeen(model.unlockedPets) }
-    }
-}
-
-/// 「Draw a new item · 7 pts」 at the top of Pets while a draw is possible.
-struct DrawRow: View {
-    let points: Int
-    let petName: String
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "gift")
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(Jade.ink)
-                .frame(width: 38, height: 38)
-                .background(Circle().fill(Jade.fill))
-            VStack(alignment: .leading, spacing: 1) {
-                Text("Draw a new item")
-                    .scaledFont(15, .bold)
-                    .foregroundStyle(Jade.ink)
-                Text("\(points) pts · in Dress up")
-                    .scaledFont(12, .medium)
-                    .foregroundStyle(Jade.ink2)
-            }
-            Spacer(minLength: 0)
-            Image(systemName: "chevron.right")
-                .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(Jade.ink2)
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 11)
-        .background(RoundedRectangle(cornerRadius: Metrics.tile, style: .continuous).fill(Jade.card))
-        .contentShape(RoundedRectangle(cornerRadius: Metrics.tile, style: .continuous))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Draw a new item, \(points) points")
-        .accessibilityHint("Opens Dress up for \(petName)")
     }
 }
 
@@ -180,8 +138,6 @@ struct PetDetailScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(HomeState.self) private var home
     @Environment(\.colorScheme) private var scheme
-    /// 「Toast is wearing the Party hat」, after the welcome gift was put on from home (D13).
-    @State private var wornLine: String?
     /// The pet said hello when its page opened (not again when coming back from Dress up).
     @State private var greeted = false
 
@@ -232,25 +188,14 @@ struct PetDetailScreen: View {
                         Text("Dress up")
                     }
                     .buttonStyle(PillButtonStyle(primary: false))
+                    // new coins and enough for a turn, a wish coin, or the first visit's gift (PRD v0.5 §5.4)
                     .overlay(alignment: .trailing) {
-                        if model.dressUp.canDraw {
+                        if model.dressUp.dressUpDot {
                             Circle().fill(Jade.accent).frame(width: 8, height: 8).padding(.trailing, 26)
                                 .allowsHitTesting(false)
                         }
                     }
-                    .accessibilityLabel(model.dressUp.canDraw ? "Dress up, you can draw a new item" : "Dress up")
-                    .overlay(alignment: .center) {
-                        if let wornLine {
-                            Text(wornLine)
-                                .scaledFont(14, .bold)
-                                .foregroundStyle(Jade.onPrimary)
-                                .padding(.horizontal, 16)
-                                .padding(.vertical, 10)
-                                .background(Capsule().fill(Jade.primary))
-                                .transition(.scale(scale: 0.9).combined(with: .opacity))
-                                .allowsHitTesting(false)
-                        }
-                    }
+                    .accessibilityLabel(model.dressUp.dressUpDot ? "Dress up, something new is waiting" : "Dress up")
                 }
             }
         }
@@ -260,26 +205,12 @@ struct PetDetailScreen: View {
         .background(Jade.canvas.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .task {
-            // 打招呼 when a pet's page opens (PRD §5.3); 照一照 instead when it just put on the welcome gift
-            if !greeted, model.dressUp.justWorn?.pet != pet.id, model.record(pet).isUnlocked {
+            // 打招呼 when a pet's page opens (PRD §5.3)
+            if !greeted, model.record(pet).isUnlocked {
                 PetStage.shared.react("hello", pet: pet.id)
             }
             greeted = true
-            await sayWorn(pet)
         }
-    }
-
-    /// The welcome gift went on from home: say so once and show it off (照一照).
-    private func sayWorn(_ pet: Pet3D) async {
-        guard let worn = model.dressUp.justWorn, worn.pet == pet.id, let decor = Decor.with(id: worn.item) else { return }
-        model.dressUp.justWorn = nil
-        let text = "\(pet.name) is wearing the \(decor.name)"
-        withAnimation(.spring(duration: 0.3)) { wornLine = text }
-        AccessibilityNotification.Announcement(text).post()
-        try? await Task.sleep(for: .seconds(0.6))
-        PetStage.shared.react("mirror", pet: pet.id)
-        try? await Task.sleep(for: .seconds(2.2))
-        withAnimation(.easeOut(duration: 0.25)) { wornLine = nil }
     }
 
     @ViewBuilder

@@ -49,11 +49,11 @@ HealthPet3D/
   Store/        PetStore：存在手机上的领养日、回忆、自律周、运动记录、请假日、健康数据缓存；
                 CreditBook：吃掉（入账）了哪些食物，每条一行记录；DressUpStore：装扮的积分、抽到的装饰、每只宠物的穿法
   Backend/      Supabase 客户端（Whoop 登录和同步）
-  Features/     Home · Today · Pets（含宠物详情）· Dress up（衣柜、礼物卡）· Share · Memories · Settings
+  Features/     Home · Today · Pets（含宠物详情）· Dress up（衣柜、扭蛋机、许愿币）· Share · Memories · Settings
   Sound/        Sounds（音效播放）、Haptics（触感）、Cues（每个时刻放哪个声音、什么时候、配什么触感）
-  Resources/    Assets（20 只宠物 × 正常/开心两张静态图、App 图标）、PetWeb/pet.html、
-                Sounds/（36 个 wav）、Haptics/（6 个 AHAP）
-  PetWeb/       pet.html 的源码和构建脚本（不进 App）
+  Resources/    Assets（20 只宠物 × 正常/开心两张静态图、App 图标）、PetWeb/pet.html、PetWeb/machine.html（扭蛋机）、
+                Sounds/（56 个 wav）、Haptics/（6 个 AHAP）
+  PetWeb/       pet.html 和 machine.html 的源码和构建脚本（不进 App）
 ```
 
 规则和计算（自律周、宠物等级、精力、成就账本、分享称号……）在 `Packages/PetCore`，可以单独跑测试：`cd Packages/PetCore && swift test`。
@@ -206,15 +206,16 @@ PRD v0.3 §10.3「已定、还没做」分四批做，这是第 1 批「只读�
   从杯盖往上剪掉；菠萝的叶子是它的轮廓，留着，只是站在帽子后面。
   注意画法用 nonzero 填色，挖空要用 `hole()` 或反向路径。bridge 多了 `decor`（装饰 id 数组）：只换装扮时不重新加载宠物；
   减弱动态效果时装饰不晃不转。宠物改了形状或眼距，按交接说明 §2 重算。
-- **规则**在 `Packages/PetCore/Sources/PetCore/DressUp.swift`（有测试）：每天第一次打开 +1 分（App 变成 active 时，主页不提示），
-  5 分抽一次，从没有的里面均匀随机，不出重复；导览结束送生日帽（不扣分，老用户下次打开也送一次）；集齐 82 件后不再加分。
-  衣柜共用，每只宠物各记各的穿法，每个位置一件；主页、宠物详情、Dress up 的宠物都穿着。
-  积分不直接存数字，而是存「哪几天拿过分」和抽了几次，所以两台 iPhone 同一天打开只算一次、重装后先拿的那 1 分也不会盖掉 iCloud 里的。
-- **数据**存在 App Group，并写进 iCloud 键值存储（`3d.dressUp`）：天数和装饰取并集，穿法取较新的那份。
-- **页面**：宠物详情的 Dress up（够抽时有小圆点）、Pets 页顶上的 “Draw a new item”（进主宠的 Dress up）、Pets 图标的小圆点、
-  `Features/DressUp/`（衣柜、积分说明、礼物卡）。读屏、大字号（3 列、舞台 200 pt、整页可滚）、减弱动态效果按交接说明 §6 做了。
+- **规则**在 `Packages/PetCore`（有测试）：`DressUp.swift` 是衣柜（82 件清单、谁穿什么、iCloud 合并），
+  `CapsuleMachine.swift` 是硬币和扭蛋机（见下一节）。衣柜共用，每只宠物各记各的穿法，每个位置一件；主页、宠物详情、Dress up 的宠物都穿着。
+  旧的积分抽奖（11-12 的 1 分 / 5 分一抽、导览后送生日帽、礼物卡）2026-11-29 换成了扭蛋机：App 不再调 `collectPoint` / `draw` /
+  `giveWelcome`，它们只留在 PetCore 里给旧数据换算和测试用。
+- **数据**存在 App Group，并写进 iCloud 键值存储（`3d.dressUp`）：硬币、转过的、许愿币、装饰取并集，穿法取较新的那份。
+- **页面**：宠物详情的 Dress up（有新东西时有小圆点）、Pets 图标的小圆点（同一个条件，或者有新宠物）、
+  `Features/DressUp/`（`DressUpScreen` 衣柜和底部扭蛋机按钮、`MachineScreen` 扭蛋机、`DressUpParts` 硬币和胶囊这些小零件）。
+  读屏、大字号（3 列、舞台 200 pt、整页可滚）、减弱动态效果按交接说明 §6 做了。主页不再出现任何装扮的东西（礼物卡拿掉了），只有 Pets 的小圆点。
 - **装饰小图** `Resources/Assets.xcassets/decor_<id>`：和设计稿 `app-icons/` 同样的构图，按 8 倍重新渲染，
-  礼物卡上 132 pt 的大图也清楚（@3x 396 px）。decor2.js 的 31 张用 `decorIcon` 按 8 倍画出来，
+  扭蛋开出来的大图（158 pt）也清楚。decor2.js 的 31 张用 `decorIcon` 按 8 倍画出来，
   裁到实际图形、最长边占画面 90% 居中（小丑红鼻子按泡泡糖缩到 77%）。5 件平面图标（翅膀、仙子翅膀、喷气背包、杠铃、铃铛项圈）同设计稿。
 - **Pets 格子和分享卡上的装扮**（`Pet/PetSnapper.swift`）：静态图里没有装扮，所以穿了装扮的宠物由 App 现拍：
   另开一个看不见的网页（360 pt，完全不透明，放在窗口最底层、被 App 自己的页面盖住；iOS 拍网页时带上它自己的透明度，所以不能把它本身调透明），按「宠物 + 装扮 + 姿势（平常 / 开心 / 骄傲）」各画一次，
@@ -226,16 +227,41 @@ PRD v0.3 §10.3「已定、还没做」分四批做，这是第 1 批「只读�
   Xcode 控制台会有 `[pet] snapper: no picture of …` 或 `… came out empty`（拍好的是 `[pet] snapper: took …`），日志括号里有两张图的平均亮度和实心占比，可以看出是没画出来（几乎没有实心）还是黑白底没换成（全是实心）。
 - **主页的对话气泡**躲开装扮：网页换装后两帧量出装扮的最高点（`outfit` 消息，和 anchors 同一个 0–100 的框），
   主页的台词、睡觉提问和入账小标签都放在宠物和装扮里更高的那个上面。
-- **模拟器截图用的启动参数**（只在 Debug）：`-hp3dDressUp ready|short|last|all|gift`（预置装扮数据：7 分 23 件 / 3 分 /
-  只差一件 / 全齐 / 刚走完导览的新用户）、`-hp3dRoute dress:toast`、`-hp3dDressSlot eyes`、`-hp3dDressNote points|locked`、
-  `-hp3dDressGift YES`（抽一次，弹礼物盒）、`-hp3dGiftOpen YES`（礼物盒自己打开）。
+- **模拟器截图用的启动参数**（只在 Debug）：`-hp3dDressUp ready|short|many|wish|last|all|gift`（预置装扮数据，都是 23 件和设计稿的穿法：
+  ready = 存了 2 枚、今天的 3 枚进场时飞进来、留着 1 枚许愿币；short = 今天打开那 1 枚飞进来；many = 6 天没来，14 枚（3 枚飞，其余一摞 +11 more）；
+  wish = 自律周的许愿币到了；last = 只差一件、3 枚；all = 全齐；gift = 第一次进 Dress up 的新用户）、`-hp3dRoute dress:toast`、
+  `-hp3dDressSlot eyes`、`-hp3dDressNote dress|locked`、`-hp3dDressWish <装饰 id>`（用许愿币换这件）加 `-hp3dDressTwist YES`（胶囊自己拧开）、
+  `-hp3dDressMachine YES`（进场动画完了打开扭蛋机）、`-hp3dMachineAuto YES`（扭蛋机里旋钮和胶囊自己转、自己拧）。
   预置数据也写进 iCloud 键值存储：模拟器的 iCloud 值卸载重装也还在，不写的话启动时一合并又回到上次的衣柜。
-  `tools/sim-shots.sh` 每次启动都带 `-hp3dDressUp ready`（不然新装的 App 每张主页截图都会弹欢迎礼物），第 7 组是 Dress up。
+  `tools/sim-shots.sh` 每次启动都带 `-hp3dDressUp ready`，第 7 组是 Dress up。
 
-### 扭蛋机的规则层（PRD v0.5 §5.4，2026-11-27；页面还没接）
+### 扭蛋机（PRD v0.5 §5.4；设计稿 v6，用户 2026-11-28 认可）
 
-`Packages/PetCore/Sources/PetCore/CapsuleMachine.swift`（测试 `CapsuleMachineTests.swift`）。App 里跑的仍然是上面的旧抽奖，
-接页面时改用这里的接口，旧的 `collectPoint` / `draw` / `giveWelcome` 到时拿掉。
+设计稿：可点原型 https://claude.ai/artifact/PuXPYjqyoELg4EGUKg6qEG ，源文件和 48 张帧图在项目文件 `design/gacha/`。
+规则层 `Packages/PetCore/Sources/PetCore/CapsuleMachine.swift`（测试 `CapsuleMachineTests.swift`），App 这边是 `Store/DressUpStore.swift`。
+
+- **硬币从哪来**（`DressUpStore`）：App 变成 active 时记当天「打开」那枚（`collectOpenedCoin`，主页不提示）；
+  `AppModel` 每次算完入账（只在真实数据下）调 `collectHealthCoins`：入账的运动或万步日给当天「运动」那枚，入账的月亮泡泡准时、或者请假日给「准时睡」那枚，
+  活动记录里 Whoop 红灯日好好休息（第二天才知道）给那天「运动」位置那枚，自律周给一枚许愿币。每个位置一天只算一次，重复算不会多给。
+  这台手机第一次跑新版本那天记在 `3d.coinsSince`（只在本机）：更早的健康记录不给硬币（从前一天起算，红灯日休息第二天才到），免得新用户一来就涌进一堆；
+  另一台 iPhone 给过的照样从 iCloud 合并进来。
+- **进 Dress up**（`DressUpScreen`）：`visit()` 拿到上次之后新到的硬币，从宠物头顶一枚一枚冒出来（带来源：Opened today / Workout /
+  On-time night / Yesterday’s rest / To start you off），飞进底部按钮的三个小圆里；超过 3 枚时前 3 枚快飞、其余一摞「+N more」，总数跟着跳。
+  够 3 枚时按钮变深色「Ready to spin」，宠物打招呼。最后舞台上方一条深色提示（「3 new coins · workout, on-time night, opened today」）。
+  然后是新到的许愿币：大星星币升到宠物头顶，宠物开心跳，底部「Disciplined week / A wish coin for you」，Pick an item 让灰色的格子闪一下。
+- **许愿币**：右上角的星星币数（一直显示）。有许愿币时灰色格子带一圈浅绿边，点了问「Use a wish coin?」；用了以后胶囊从格子飞到舞台右边，
+  宠物往左让开，「Twist to open」：顺时针拧（每 30° 一下响和触感，拧到 150° 打开），轻点一下也会自己拧开；开出来的东西停一下再飞到宠物身上戴好，提示「Name · Head 6/11」。
+- **第一次进来**：送 3 枚飞进来，然后除了按钮全变暗，宠物说「Here’s your capsule machine, and three coins to start. Tap it for your first item.」
+  （只是变暗，别的地方照样能点，和设计稿一样）。这一转只掉生日帽，扭蛋机里有旋钮和拧开两步说明；回到 Dress up 再飞进 2 枚，提示「Two more coins to start you off」。
+- **扭蛋机**是网页（`MachineScreen` 全屏盖在 Dress up 上，WKWebView 打开 `Resources/PetWeb/machine.html`）：
+  源码在 `PetWeb/machine/`（`machine.js` 从原型的 MACHINE 部分搬过来，`machine.css` 是原型的样式，`page.html`），
+  `npm run build` 时和 pet.html 一起生成。网页里的宠物是同一个 pet.html，放在 iframe 里（两个本地文件在 WebKit 里算两个站，所以 machine.js 用
+  `postMessage({petCall})` 叫它，bridge.js 只听父页面的）。规则全在 App：网页发 `spin` / `pick`，App 用 PetCore 转、开，再用 `Machine.reply` 告诉网页结果；
+  网页换装（`wear` / `takeOff`）、要声音（`sound`）和触感（`haptic`）、最后一件的分享（`share`）、离开（`leave`，带最后一件的位置，回到那个标签）都发给 App。
+  装饰小图按需要用 data URL 传过去。点扭蛋和旋钮不会出现系统的焦点框（只有键盘切过去时有一个跟着走的圆圈）。
+- **9 个新声音**（PRD §8.4）在 `Resources/Sounds/`：coin_in、bubble_up、knob_clunk、pick、roll_back、twist_tick，和按序号的 coin_slot_0–2、
+  drop_tok_0–2、knob_tick_1–8，共 20 个文件，用 `PetWeb/tools/machine-sounds.cjs` 照原型的合成参数离线渲染（44.1 kHz 单声道，要 Playwright）。
+  许愿币到账 = 自律周的 week_done + 0.65 s 后一声 coin_in。播放走 `Cues.machine`。
 
 - **硬币**：`earn(.opened / .workout / .rest / .night, on: 日子)`，一天三个位置各一枚（运动和红灯日休息共用一个位置），不过期、不设上限，
   抽齐以后照攒。`CoinSource.forCredit` 把入账的泡泡换成硬币（月亮泡泡要准时或请假日才给）。老积分 1 比 1 算成硬币：
@@ -258,7 +284,7 @@ PRD v0.3 §10.3「已定、还没做」分四批做，这是第 1 批「只读�
 
 | 表情 | 在哪里触发 |
 | --- | --- |
-| 眼巴巴 | 主页有没点的食物泡泡时，每 14–18 秒朝最近的泡泡看一次（醒来、导览、吃东西和吃完 10 秒内、睡前提问、礼物卡时不做） |
+| 眼巴巴 | 主页有没点的食物泡泡时，每 14–18 秒朝最近的泡泡看一次（醒来、导览、吃东西和吃完 10 秒内、睡前提问时不做） |
 | 好吃 | 每次吃完一个泡泡（代替以前借用的被挠痒） |
 | 升级 | 宠物升级那一刻（吃泡泡时；早上揭晓隔夜升的级也用它，代替以前的欢呼 / 开心跳） |
 | 大庆祝 | Lv 10 / 20；月度成就；自律周累计到 10 的倍数；Memories 里的 30 / 100 个准时夜、100 次运动（§8.4 的清单）；集齐 82 件装饰 |
@@ -271,7 +297,7 @@ PRD v0.3 §10.3「已定、还没做」分四批做，这是第 1 批「只读�
 | 点点头 | 改入睡时间（Settings）、请假、「手表记错了」保存、设为主宠（Pets）。Settings 和 Today 上没有活宠物，宠物回到主页时点头 |
 | 看月亮 | 目标入睡时间前一小时的基础状态（主页每 30 秒看一次时间） |
 | 拆礼物 | Dress up 按 Draw 到点开礼物盒之间一直晃，点开后宠物的小盒子也弹开 |
-| 照一照 | 衣柜里戴上一件、礼物卡上 Wear、主页欢迎礼物戴上后进宠物页（代替以前借用的骄傲挺胸） |
+| 照一照 | 衣柜里戴上一件、许愿币换来的戴上、扭蛋机里开出来戴上（代替以前借用的骄傲挺胸） |
 | 拍照 | **还没接**：分享页上只有卡片图，没有活的宠物，播了也看不到 |
 
 - 戴着帽子时，头顶上的小特效（升级的 Lv、等一下的小珠、呼呼的汗珠）抬到帽子上面（bridge 量帽子的最高点，改 `anchors.crown`）。
@@ -287,7 +313,7 @@ PRD v0.3 §10.3「已定、还没做」分四批做，这是第 1 批「只读�
 - 播放：`Sound/Sounds.swift`，AVAudioEngine，启动时在后台读进内存；音频会话 `.ambient`，跟着静音开关走，和音乐、播客混在一起，
   不打断也不压低。同时最多 2 个声音，第 3 个丢掉最轻的（L1 < L2 < L3，一样重时新的留下）；同一个声音 0.12 s 内不重复；App 不在前台不出声。
 - Settings 在 Look 下面新加 **Sounds & Haptics**：Sound effects、Haptics 两个开关，默认开，各管各的，存在本机（`3d.soundEffects`、`3d.haptics`）。
-  原来的 3 处 `.sensoryFeedback`（主页咽下、Dress up 换装、拆开礼物）也跟着 Haptics 开关。
+  原来的 `.sensoryFeedback`（主页咽下、Dress up 换装）也跟着 Haptics 开关。
 - 收获（`HomeScreen.harvest`）：0 s 啵、0.76 s 小粒进嘴、1.72 s 小点落进格子时放格子音（运动格 1–3 = C6 D6 E6，准时夜和请假格 1–5 =
   G6 A6 C7 D7 E7；已经亮着的格子只闪一下，低 6 dB；没准时的月亮和 Whoop 负荷 = 夹进账本）。减弱动态效果时只有啵 + 0.3 s 后的格子音，两下触感。
 - 宠物的表情：bridge 在表情真正开始时发 `expr`（`asked` = App 要的时刻）。只有 App 要的时刻出声（`Cues.byExpression`，偏移按设计的「对齐」一栏）：
@@ -296,11 +322,11 @@ PRD v0.3 §10.3「已定、还没做」分四批做，这是第 1 批「只读�
   首次打开读完 30 天，等一下找到时那一下点头放点头声（bridge 按等一下自己的时间算，发 `expr` 'found'）。
 - 摸宠物：只有触感（用户 11-13 暂停了互动叫声）：戳一下 soft、第 3 下连点挠痒四下 light、按住摸摸时连续轻震（跟着蹭的节奏，松手停）；
   连点到晕乎乎、熟睡时被点醒都不震。bridge 的 `tap` 和 `hold` 消息带 `touch`，松手发 `holdEnd`。
-- Dress up：戴上按位置放一个八音盒音（头顶到背后越来越低）、脱下、分不够时点 Draw 的「噗」；礼物卡：盒子落下、每次晃一下珠子响一次、拆开。
+- Dress up：戴上按位置放一个八音盒音（头顶到背后越来越低）、脱下；硬币、扭蛋机和许愿币的声音见 Dress up 一节的扭蛋机。
+  原来礼物卡的盒子落下、珠子声（gift_drop、gift_shake_loop）不再用，文件还在；拆开（gift_open）现在是扭蛋打开。
 - 分享：分享页（和自律周弹出的卡）第一张图出来时、按 Share 时，玩具相机「咔嚓」。
 - 首次打开「你已经遇见了谁」那一页：新宠物的闪光声。
-- 自己定的（用户没确认）：礼物盒的珠子声跟着礼物卡上盒子的晃动（每 2.2 s 一次），不是设计里 1.6 s 的不停循环（卡片上盒子的晃动是 2.2 s 一次，对不上）；
-  分享页只在第一张图出来时咔嚓一次，左右滑不响；拍照表情还没接（分享卡上没有活宠物），声音先单独放。
+- 自己定的（用户没确认）：分享页只在第一张图出来时咔嚓一次，左右滑不响；拍照表情还没接（分享卡上没有活宠物），声音先单独放。
 - 模拟器上没有触感，声音可以听；触感要真机（TestFlight）上确认。
 
 ## 首页的数据

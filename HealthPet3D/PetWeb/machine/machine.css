@@ -1,0 +1,118 @@
+/* The capsule machine page (machine.js). The App's own tokens (Jade, PRD §8.1), copied from the
+   approved prototype's .screen (project files design/gacha/style.css, v6). The page is the
+   design's 402 × 874 pt iPhone, scaled to fit the web view by fit(). */
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #EBE9E3;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+.screen {
+  --canvas: #EBE9E3; --card: #F8F6F3; --fill: #E2DFD7; --ink: #2D392A; --ink2: #626B5D; --ink3: #A9ADA2;
+  --accent: #4B6844; --on-accent: #F8F6F3; --sleep: #BDB65A; --sleep-text: #8A8331; --primary: #2D392A; --on-primary: #D9D387;
+  --cell-stroke: #7D857A; --lime-stroke: #8A8331; --scrim: rgba(45,57,42,.58); --shadow: rgba(45,57,42,.13); --pop-shadow: rgba(20,40,30,.16);
+  --well: #ECE9E2; --silhouette: #D6D2C8; --lime: #D9D387; --coin: #D9D387; --coin-edge: #A9A24A; --coin-face: #C7C06A;
+  --m-body: #4B6844; --m-side: #3A5234; --m-glass: rgba(255,255,255,.5); --m-rim: rgba(255,255,255,.0); --m-hole: #2D392A; --m-dim: #8FA287;
+  --c-body: #2C4527; --c-body-hi: #5C8352; --c-glass-top: rgba(255,255,255,.78); --c-glass-bot: rgba(255,255,255,.26); --c-rim: rgba(255,255,255,.95); --c-knob: #1C281A; --c-knob-hi: #415C3A;
+  --floor: rgba(45,57,42,.16); --spot: #F7FBE6; --ray: #E6EAA6; --vig: rgba(45,57,42,.10); --twinkle: #B8B04A;
+  position: absolute; left: 0; top: 0; width: 402px; height: 874px; transform-origin: 0 0; overflow: hidden; background: var(--canvas); color: var(--ink);
+  font-family: var(--round); -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.screen.dark {
+  --canvas: #121611; --card: #1D231B; --fill: #272F25; --ink: #EBE9E3; --ink2: #A3A99C; --ink3: #7E877A;
+  --accent: #8FAE85; --on-accent: #121611; --sleep: #D9D387; --sleep-text: #D9D387; --primary: #D9D387; --on-primary: #1D231B;
+  --cell-stroke: #7D857A; --lime-stroke: transparent; --scrim: rgba(0,0,0,.66); --shadow: rgba(0,0,0,.35); --pop-shadow: rgba(0,0,0,.5);
+  --well: #E6E2D8; --silhouette: #39423A; --coin: #D9D387; --coin-edge: #9E984A; --coin-face: #C2BB66;
+  --m-body: #5E7B56; --m-side: #475E41; --m-glass: rgba(220,228,234,.09); --m-rim: rgba(220,228,234,.14); --m-hole: #0B0E0A; --m-dim: #6F8667;
+  --c-body: #1A2917; --c-body-hi: #4C6F44; --c-glass-top: rgba(220,235,225,.17); --c-glass-bot: rgba(220,235,225,.04); --c-rim: rgba(220,235,225,.5); --c-knob: #121a10; --c-knob-hi: #34492F;
+  --floor: rgba(0,0,0,.5); --spot: #3B5A2F; --ray: #E3E08A; --vig: rgba(0,0,0,.35); --twinkle: #D9D387;
+}
+.screen button { border: 0; background: none; padding: 0; cursor: pointer; font-family: var(--round); }
+.screen button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 3px; border-radius: 999px; }
+.abs { position: absolute; }
+.statusbar { position: absolute; left: 0; right: 0; top: 0; height: 54px; z-index: 60; pointer-events: none; color: var(--ink); }
+.statusbar .time { position: absolute; left: 50px; top: 17px; font: 700 17px/1 -apple-system, "SF Pro Text", "Nunito", system-ui; letter-spacing: -.01em; }
+.statusbar svg { position: absolute; top: 18px; }
+.scr { position: absolute; inset: 0; background: var(--canvas); will-change: transform; }
+.scr[hidden] { display: none !important; }
+
+.round-icon { position: absolute; width: 44px; height: 44px; border-radius: 50%; background: var(--card); display: grid; place-items: center; color: var(--ink);
+  box-shadow: 0 3px 10px var(--shadow); }
+.round-icon svg { width: 20px; height: 20px; }
+
+/* machine */
+.msvg { position: absolute; left: 0; top: 0; width: 402px; height: 874px; overflow: visible; }
+.prompt { position: absolute; left: 24px; right: 24px; top: 642px; text-align: center; font: 800 17px/1.25 var(--round); color: var(--ink); z-index: 6; }
+.prompt small { display: block; font: 700 13px/1.3 var(--round); color: var(--ink2); margin-top: 4px; }
+.sources { position: absolute; left: 0; right: 0; top: 700px; display: flex; justify-content: center; gap: 14px; z-index: 6; }
+.src { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--fill); color: var(--ink3); }
+.src.got { background: var(--card); box-shadow: 0 3px 9px var(--shadow); }
+.src.got.open { color: var(--ink); } .src.got.run { color: var(--accent); } .src.got.night { color: var(--sleep-text); }
+.src svg { width: 20px; height: 20px; }
+.src.rest { background: transparent; border: 1.5px dashed var(--accent); color: var(--accent); }
+.pill { height: 52px; border-radius: 26px; display: grid; place-items: center; font: 800 17px/1 var(--round); width: 100%; }
+.pill.primary { background: var(--primary); color: var(--on-primary); }
+.pill.secondary { background: var(--fill); color: var(--ink); }
+.btns { position: absolute; left: 24px; right: 24px; top: 708px; display: grid; gap: 10px; z-index: 8; }
+.petbox { position: absolute; left: 0; top: 0; width: 240px; height: 290px; transform-origin: 0 0; z-index: 5; pointer-events: none; }
+.reveal { position: absolute; z-index: 12; pointer-events: none; display: grid; justify-items: center; }
+.ritem { position: absolute; left: 0; top: 0; z-index: 12; pointer-events: none; transform-origin: 50% 50%; will-change: transform; }
+.ritem img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.msvg .cap:focus, .msvg .knob:focus { outline: none; }
+.msvg .capfocus, .msvg .knobfocus { opacity: 0; pointer-events: none; }
+.msvg .cap:focus-visible .capfocus, .msvg .knob:focus-visible .knobfocus { opacity: 1; }
+.ritem .rshadow { position: absolute; left: 20%; width: 60%; top: calc(100% - 6px); height: 12px; border-radius: 50%; background: var(--floor); filter: blur(1.5px); }
+.well { width: 128px; height: 128px; border-radius: 50%; background: var(--well); display: grid; place-items: center; box-shadow: 0 6px 18px var(--shadow); }
+.well img { width: 104px; height: 104px; }
+.itemname { position: absolute; left: 20px; right: 20px; text-align: center; z-index: 9; }
+.itemname.narrow { left: 100px; right: 100px; }
+.itemname.compact .tagnew { margin-bottom: 4px; } .itemname.compact h3 { font-size: 20px; }
+.itemname .tagnew { display: inline-block; font: 900 11px/1 var(--round); padding: 4px 8px; border-radius: 999px; background: var(--lime); color: #2D392A; margin-bottom: 6px; }
+.itemname h3 { margin: 0; font: 800 24px/1.15 var(--round); color: var(--ink); }
+.itemname p { margin: 5px 0 0; font: 700 13px/1.3 var(--round); color: var(--ink2); }
+.confetti { position: absolute; width: 8px; height: 8px; border-radius: 3px; z-index: 13; pointer-events: none; }
+
+/* sheets, notes, scrim */
+.scrim { position: absolute; inset: 0; z-index: 50; }
+.dim { position: absolute; inset: 0; background: var(--scrim); z-index: 45; }
+.sheet { position: absolute; left: 12px; right: 12px; bottom: 12px; border-radius: 36px; background: var(--card); padding: 24px 22px 22px; z-index: 52;
+  box-shadow: 0 10px 30px var(--pop-shadow); display: grid; gap: 14px; justify-items: center; text-align: center; }
+.sheet h3 { margin: 0; font: 800 22px/1.2 var(--round); }
+.sheet p { margin: 0; font: 700 14px/1.4 var(--round); color: var(--ink2); max-width: 30ch; }
+.sheet .pill { width: 100%; }
+.note { position: absolute; z-index: 55; width: 290px; border-radius: 24px; background: var(--card); padding: 16px 18px; box-shadow: 0 10px 26px var(--pop-shadow); display: grid; gap: 10px; }
+.note h4 { margin: 0; font: 800 15px/1.2 var(--round); }
+.note ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.note li { display: grid; grid-template-columns: 20px 1fr; gap: 9px; font: 700 12.5px/1.35 var(--round); color: var(--ink2); }
+.note li b { color: var(--ink); }
+.note li i { font-style: normal; width: 20px; height: 20px; border-radius: 50%; background: var(--fill); display: grid; place-items: center; font: 900 10px/1 var(--round); color: var(--ink2); }
+.tourcap { position: absolute; z-index: 56; width: 270px; padding: 14px 16px 12px; border-radius: 22px; background: var(--card); box-shadow: 0 8px 22px var(--pop-shadow); display: grid; gap: 8px; }
+.tourcap .who { font: 900 10.5px/1 var(--round); letter-spacing: .06em; color: var(--ink2); display: flex; align-items: center; gap: 7px; }
+.tourcap .who img { width: 24px; height: 24px; object-fit: contain; }
+.tourcap p { margin: 0; font: 800 14px/1.35 var(--round); color: var(--ink); }
+.tourcap .foot { display: flex; justify-content: space-between; align-items: center; font: 800 12px/1 var(--round); color: var(--ink2); }
+.toast { position: absolute; left: 50%; top: 110px; translate: -50% 0; z-index: 70; padding: 10px 16px; border-radius: 999px; background: var(--primary); color: var(--on-primary);
+  font: 800 13px/1 var(--round); box-shadow: 0 6px 16px var(--pop-shadow); white-space: nowrap; }
+
+/* v4: lots of coins saved */
+.coinstack { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; z-index: 40; pointer-events: none; }
+.coinstack i { position: absolute; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--coin); box-shadow: inset 0 0 0 1.5px var(--coin-edge), 0 1px 0 var(--coin-edge); }
+.coinstack i:nth-child(1) { top: 8px; } .coinstack i:nth-child(2) { top: 3px; left: 5px; } .coinstack i:nth-child(3) { top: -2px; left: 2px; }
+.haul { position: absolute; left: 70px; top: 70px; height: 34px; padding: 0 12px 0 6px; border-radius: 17px; background: var(--card); box-shadow: 0 3px 10px var(--shadow);
+  display: flex; align-items: center; z-index: 9; font: 800 13px/1 var(--round); color: var(--ink); }
+.haul[hidden] { display: none; }
+.haul img { width: 26px; height: 26px; margin-right: -6px; border-radius: 50%; background: var(--well); box-shadow: 0 0 0 2px var(--card); }
+.haul b { margin-left: 12px; font-weight: 900; }
+.pillrow { display: inline-flex; align-items: center; gap: 10px; }
+.pcount { font: 900 12px/1 var(--round); font-style: normal; padding: 5px 8px; border-radius: 999px; background: color-mix(in srgb, var(--on-primary) 18%, transparent); }
+.haulgrid { display: grid; grid-template-columns: repeat(5, 60px); justify-content: center; gap: 8px; width: 100%; justify-items: center; }
+.haulgrid .well { box-shadow: none; }
+.haulgrid .more { width: 60px; height: 60px; border-radius: 50%; background: var(--fill); display: grid; place-items: center; font: 900 15px/1 var(--round); color: var(--ink2); }
+
+/* only for the app's page: the knob and the capsules are dragged, never scrolled; a tap never
+   leaves a focus ring (the ring is for a keyboard only) */
+.msvg { touch-action: none; }
+.petbox iframe { position: absolute; border: 0; background: transparent; pointer-events: none; color-scheme: light; }
+.msvg *:focus { outline: none; }
+.screen *:focus:not(:focus-visible) { outline: none; }
+.tourlayer { position: absolute; inset: 0; z-index: 54; pointer-events: none; }
+.sheet .tagnew { display: inline-block; font: 900 11px/1 var(--round); padding: 4px 8px; border-radius: 999px; background: var(--lime); color: #2D392A; }
+:root { --round: ui-rounded, "SF Pro Rounded", "Nunito", -apple-system, system-ui, sans-serif; }

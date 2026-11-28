@@ -62,9 +62,6 @@ struct HomeScreen: View {
     @State private var selectedDay: Date?
     @State private var tour: TourStep?
     @State private var tourTask: Task<Void, Never>?
-    /// The welcome gift after the tour (PRD v0.3 §5.4: the party hat, free).
-    @State private var gift: GiftReveal?
-    @State private var giftTask: Task<Void, Never>?
 
     private enum Note: Hashable { case asleep, second, week }
 
@@ -106,13 +103,6 @@ struct HomeScreen: View {
         .overlay { FeedLayer(feeds: feeds) }
         .overlay(alignment: .topLeading) { popOverlay }
         .overlay { tourOverlay }
-        .overlay {
-            if let gift {
-                GiftSheet(gift: gift, collected: model.dressUp.collected, pointsLeft: model.dressUp.points,
-                          wear: { putOn(gift) }, later: { withAnimation(.easeOut(duration: 0.25)) { self.gift = nil } })
-            }
-        }
-        .animation(.easeOut(duration: 0.25), value: gift)
         .background(Jade.canvas.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .sensoryFeedback(.impact(weight: .light), trigger: bites) { _, _ in FeelSettings.haptics }
@@ -137,7 +127,7 @@ struct HomeScreen: View {
         .onChange(of: stage.isReady) { greet() }
         .onChange(of: model.today) { greet() }
         .onChange(of: home.onboarded) { greet() }
-        // the tour is over (or skipped): the welcome gift comes next
+        // the tour is over (or skipped): the day's moments come next
         .onChange(of: tour) { _, step in if step == nil { greet() } }
         .onChange(of: stage.tapCount) {
             guard onScreen else { return }
@@ -632,12 +622,9 @@ struct HomeScreen: View {
             }
             return
         }
-        // the party hat after the tour, once; also for those who did the tour before Dress up existed
-        let giftDue = !model.dressUp.welcomeGiven && tour == nil
-        guard !model.isPetAsleep else {
-            if giftDue { offerWelcomeGift(after: 0.8) }
-            return
-        }
+        // the party hat is no longer given here: it comes from the first turn of the capsule
+        // machine, in Dress up (PRD v0.5 §5.4); home shows nothing of the wardrobe but the dot
+        guard !model.isPetAsleep else { return }
 
         var moments: [Moment] = []
         var start = 0.0
@@ -715,10 +702,7 @@ struct HomeScreen: View {
             moments.append(Moment(expression: nil, line: "Nothing to eat yet. A walk or a workout grows a snack here."))
         }
 
-        guard !moments.isEmpty else {
-            if giftDue { offerWelcomeGift(after: start + 0.8) }
-            return
-        }
+        guard !moments.isEmpty else { return }
         // queued in the page: each plays to the end, in order, after 醒来
         moments.compactMap(\.expression).forEach { stage.celebrate($0) }
         momentsTask?.cancel()
@@ -731,31 +715,7 @@ struct HomeScreen: View {
             }
             // the card slides up once the celebration is over
             if weekDone, !Task.isCancelled, onScreen { weekCard = true }
-            else if giftDue, !Task.isCancelled { offerWelcomeGift(after: 0.2) }
         }
-    }
-
-    /// The welcome gift (D11, D12): a box to tap open, then the party hat and 「Put it on 〈pet〉」.
-    /// Only on a quiet home: no tour, meal, question or card in the way (otherwise next time).
-    private func offerWelcomeGift(after delay: Double) {
-        guard !model.dressUp.welcomeGiven, giftTask == nil else { return }
-        giftTask = Task { @MainActor in
-            try? await Task.sleep(for: .seconds(delay))
-            giftTask = nil
-            guard !Task.isCancelled, onScreen, scenePhase == .active, home.tourDone, tour == nil, inFlight == 0,
-                  !weekCard, !askingBedtime, gift == nil, let id = model.dressUp.giveWelcome() else { return }
-            gift = GiftReveal(item: id, welcome: true, petName: model.mainPet3D.name)
-        }
-    }
-
-    /// 「Put it on Toast」: the main pet wears it, and its page shows it on (D13).
-    private func putOn(_ gift: GiftReveal) {
-        let pet = model.mainPet3D
-        model.dressUp.wear(gift.item, on: pet.id)
-        if let decor = Decor.with(id: gift.item) { Cues.wearOn(decor.slot.rawValue).play() }
-        model.dressUp.justWorn = (pet.id, gift.item)
-        self.gift = nil
-        router.path = [.pets, .pet(pet.id)]
     }
 
     /// 醒来: the bubbles wait for the pet to wake up, then grow one by one.
@@ -777,7 +737,7 @@ struct HomeScreen: View {
     }
 
     /// 眼巴巴 (PRD §5.3): while food waits, the pet eyes the nearest bubble every 14–18 s; never
-    /// during the wake-up, the tour, a meal (and 10 s after it), the bedtime question or a gift.
+    /// during the wake-up, the tour, a meal (and 10 s after it) or the bedtime question.
     private func begNowAndThen() async {
         guard onScreen else { return }
         try? await Task.sleep(for: .seconds(6))
@@ -790,7 +750,7 @@ struct HomeScreen: View {
     /// The bubble the pet would look at, as a fraction of its page; nil when it shouldn't now.
     private func begTarget() -> CGPoint? {
         guard scenePhase == .active, stage.isReady, !model.isPetAsleep, !foodHidden, !askingBedtime, inFlight == 0,
-              tour == nil || tour == .tryIt, gift == nil, !weekCard, Date().timeIntervalSince(lastBite) > 10,
+              tour == nil || tour == .tryIt, !weekCard, Date().timeIntervalSince(lastBite) > 10,
               let scene = spots["scene"] else { return nil }
         let pet = model.mainPet3D
         let layout = HomeLayout(size: scene.size, anchors: stage.anchors(for: pet.id) ?? .standard, outfitTop: stage.outfitTop(for: pet.id))
@@ -840,8 +800,9 @@ struct HomeScreen: View {
     private var dock: some View {
         HStack(alignment: .bottom, spacing: 30) {
             NavigationLink(value: Route.pets) {
-                // the dot: a new pet, or enough points for a draw (PRD v0.3 §5.4)
-                DockItem(name: "Pets", dot: home.hasUnseen(model.unlockedPets) || model.dressUp.canDraw) {
+                // the dot: a new pet, or Dress up's (new coins and enough for a turn, a wish coin,
+                // the first visit's gift; PRD v0.5 §5.4)
+                DockItem(name: "Pets", dot: home.hasUnseen(model.unlockedPets) || model.dressUp.dressUpDot) {
                     PetFaceIcon(size: 22)
                 }
             }

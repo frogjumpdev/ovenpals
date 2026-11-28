@@ -9,7 +9,8 @@ import Foundation
 // (by day and source), every turn of the machine and every wish coin used, so two iPhones that
 // merge never count a coin, a turn or a week twice. The old points become coins one for one.
 //
-// This is the rules layer only: the app still runs the old draw until the new pages are built.
+// The app's pages (Dress up, the machine) were built on this on 2026-11-29; the old points' draw
+// below in DressUp.swift is no longer called by the app.
 
 /// Where a coin came from (PRD v0.5 §5.4). A day has three places for coins: opening the app, a
 /// workout (or 10k steps, or a Whoop red day rested by the rules) and an on-time night.

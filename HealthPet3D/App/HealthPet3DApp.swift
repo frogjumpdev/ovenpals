@@ -31,15 +31,16 @@ struct HealthPet3DApp: App {
                 .preferredColorScheme(home.appearance.colorScheme)
                 .tint(Jade.accent)
                 .task {
-                    model.dressUp.collectDailyPoint()
+                    model.dressUp.collectOpenedCoin()
                     await model.refresh()
                     rescheduleNotifications()
                 }
                 .onChange(of: scenePhase) { _, phase in
                     // Opening the app is the "check on your pet" moment, so refresh every time;
-                    // the first time on a day it is also the day's point for Dress up (PRD v0.3 §5.4).
+                    // the first time on a day it is also the day's first coin for the capsule
+                    // machine (PRD v0.5 §5.4).
                     if phase == .active {
-                        model.dressUp.collectDailyPoint()
+                        model.dressUp.collectOpenedCoin()
                         Task { await model.refresh() }
                     }
                     // back after a few hours the same day: the pet says hello (PRD §5.3)
