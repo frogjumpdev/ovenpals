@@ -277,7 +277,7 @@ const BLOWER_SPIRAL = (() => {
 
 const DECOR2 = [
   // ---------------- 头顶 head ----------------
-  { id: 'witch', zh: '女巫帽', en: 'Witch hat', slot: 'head', culture: '万圣节', place: 'hat', flat: true, b2: true, A: [50, 59.5], W0: 52.8, fitW: 0.66, lo: 39, hi: 54, seatW: 0.5, base: 0, deep: 4, tilt: -5, flip: true,
+  { id: 'witch', zh: '女巫帽', en: 'Witch hat', slot: 'head', culture: '万圣节', place: 'hat', over: true, flat: true, b2: true, A: [50, 59.5], W0: 52.8, fitW: 0.66, lo: 39, hi: 54, seatW: 0.5, base: 0, deep: 4, tilt: -5, flip: true,
     pieces: [
       { d: WITCH_TIP, color: '#6B4C9A', alt: '#2F5D50', dz: -0.3, pivot: [51.4, 31.4], dangle: 0.5, paints: [{ d: WITCH_TIP_FOLD, color: '#55397F', alt: '#244A3F', follow: true }] },
       { d: WITCH_CONE, color: '#6B4C9A', alt: '#2F5D50', dz: -0.2,
@@ -302,7 +302,7 @@ const DECOR2 = [
       { d: circ(50, 57.2, 1.7) + rrect(47.6, 58.2, 52.4, 65.4, 1.8), color: '#D93A30', vol: 0.5, pivot: [50, 55.4], dangle: 0.8,
         paints: [{ d: circ(50, 57.2, 1.7) + BAND(58.2, 60), color: DC.gold }] },
     ] },
-  { id: 'clownhat', zh: '小丑帽', en: 'Jester hat', slot: 'head', culture: '马戏团', place: 'hat', flat: true, b2: true, A: [50, 59.5], W0: 54, fitW: 0.68, lo: 40, hi: 54, seatW: 0.6, base: 0, deep: 5,
+  { id: 'clownhat', zh: '小丑帽', en: 'Jester hat', slot: 'head', culture: '马戏团', place: 'hat', over: true, flat: true, b2: true, A: [50, 59.5], W0: 54, fitW: 0.68, lo: 40, hi: 54, seatW: 0.6, base: 0, deep: 5,
     pieces: [
       { d: JEST_MH, color: '#3E7CC4', alt: '#7A5BC7', dz: -0.3 },
       { d: JEST_LH, color: DC.red, alt: '#7A5BC7', dz: -0.2 },
@@ -334,7 +334,7 @@ const DECOR2 = [
       { d: circ(43.8, 42.8, 4.6), color: '#8BD448', alt: '#F48FB8', pivot: [50, 60], dangle: 0.9,
         paints: [{ d: circ(43.8, 42.8, 4.6) + hole(42.8, 41.6, 4.2), color: '#64AE33', alt: '#D9649A', follow: true }, { d: circ(42.4, 41.2, 1.3), color: '#F1FFD9' }] },
     ] },
-  { id: 'piratehat', zh: '海盗帽', en: 'Pirate hat', slot: 'head', culture: '海盗', place: 'hat', flat: true, b2: true, A: [50, 59.5], W0: 50.8, fitW: 0.64, lo: 38, hi: 52, seatW: 0.6, base: 0, deep: 4,
+  { id: 'piratehat', zh: '海盗帽', en: 'Pirate hat', slot: 'head', culture: '海盗', place: 'hat', over: true, flat: true, b2: true, A: [50, 59.5], W0: 50.8, fitW: 0.64, lo: 38, hi: 52, seatW: 0.6, base: 0, deep: 4,
     pieces: [
       { d: taper(PLUME_C, leafW(7, 0.6)), color: '#D9483B', alt: DC.white, dz: -0.4, pivot: [61, 45.8], dangle: 0.4,
         paints: [{ d: taper(PLUME_C, lin(1.4, 0.2)), color: '#A8322A', alt: '#CFC6B4', follow: true }] },
@@ -344,7 +344,7 @@ const DECOR2 = [
       { d: circ(50, 46.8, 3.5) + rrect(47.8, 48.4, 52.2, 51.6, 1.1), color: DC.white, rule: 'nonzero', dz: 0.1,
         paints: [{ d: circ(48.6, 47, 1) + circ(51.4, 47, 1), color: '#2A2A30' }] },
     ] },
-  { id: 'sombrero', zh: '墨西哥宽檐帽', en: 'Sombrero', slot: 'head', culture: '墨西哥', place: 'hat', flat: true, b2: true, A: [50, 60.4], W0: 63, fitW: 0.86, lo: 52, hi: 68, seatW: 0.36, base: 0, deep: 4,
+  { id: 'sombrero', zh: '墨西哥宽檐帽', en: 'Sombrero', slot: 'head', culture: '墨西哥', place: 'hat', over: true, flat: true, b2: true, A: [50, 60.4], W0: 63, fitW: 0.86, lo: 52, hi: 68, seatW: 0.36, base: 0, deep: 4,
     pieces: [
       { d: tpath(SOMB_BRIM, 0, 0, 0, 1, 0, 1.8), color: '#C8442F', alt: '#3F8F5A', dz: -0.2 },
       { d: SOMB_BRIM, color: '#E9C46A', alt: '#C9955B', dz: -0.1, paints: [{ d: SOMB_BRIM + tpath(SOMB_BRIM, 0, 0, 0, 1, 0, -1.9), color: '#3F8F5A' }] },
@@ -352,7 +352,7 @@ const DECOR2 = [
       { d: capsule(20.2, 51, 20.2, 54.2, 1.2) + circ(20.2, 56, 2.4), color: '#E0453A', alt: '#3E7CC4', rule: 'nonzero', dz: 0.1, pivot: [20.2, 51], dangle: 0.7 },
       { d: capsule(79.8, 51, 79.8, 54.2, 1.2) + circ(79.8, 56, 2.4), color: '#E0453A', alt: '#3E7CC4', rule: 'nonzero', dz: 0.1, pivot: [79.8, 51], dangle: 0.7 },
     ] },
-  { id: 'headdress', zh: '印第安羽毛头饰', en: 'Feather headdress', slot: 'head', culture: '北美原住民', place: 'hat', flat: true, b2: true, A: [50, 59.5], W0: 38, fitW: 0.52, lo: 33, hi: 44, base: 0, deep: 5,
+  { id: 'headdress', zh: '印第安羽毛头饰', en: 'Feather headdress', slot: 'head', culture: '北美原住民', place: 'hat', over: true, flat: true, b2: true, A: [50, 59.5], W0: 38, fitW: 0.52, lo: 33, hi: 44, base: 0, deep: 5,
     pieces: [
       feather(-60, 0.74, -14.6, 0), feather(-40, 0.86, -10, 1), feather(-20, 0.96, -5, 2), feather(0, 1.04, 0, 3), feather(20, 0.96, 5, 4), feather(40, 0.86, 10, 5), feather(60, 0.74, 14.6, 6),
       { d: rrect(30.6, 52.4, 69.4, 60.8, 2.6), color: '#C8442F', alt: '#3E7CC4',

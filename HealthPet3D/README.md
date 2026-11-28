@@ -196,10 +196,14 @@ PRD v0.3 §10.3「已定、还没做」分四批做，这是第 1 批「只读�
 
 - **装饰**一共 82 件，是一套（用户 2026-11-28：还没上线，两批算一批），PRD §5.4 有清单。画法分在两个文件：
   `PetWeb/src/decor.js`（51 件，复制自 `健康宠物/3D方案/decor-v1/workbench/src/decor.js` 第十一轮，
-  不要改它的 `FLAT_Z.mode` 和 `FIT_OVERRIDES`）和 `PetWeb/src/decor2.js`（节日与文化 31 件，11-28 定稿；
+  不要改它的 `FLAT_Z.mode` 和 `FIT_OVERRIDES` 里调好的位置）和 `PetWeb/src/decor2.js`（节日与文化 31 件，11-28 定稿；
   接在 decor.js 后面打包，自己加进 `DECOR` 和 `NECK_GEN`；源文件和预览页在项目文件 `previews/decor-batch2-src/`）。
   decor.js 为 decor2.js 加了几处引擎能力：帽子的 `hx`（戴在头的一侧）、`seatW`、`front`（整张在宠物前面，狐狸面具），
   背后的 `'across'`、两侧的 `fy`，平面件的 `tone` / `clipPet` / `petColorAt`，衣柜小图的成对画法（`place: 'pair'`）和 `iconRot`（扫帚斜放）。
+  头顶有自己东西的宠物（`FIT_OVERRIDES` 里的 `topper`）：平时帽子戴在那样东西旁边；贴头皮的大帽子（`over: true`：女巫帽、海盗帽、
+  小丑帽、墨西哥宽檐帽、羽毛头饰）照用户 2026-11-29 的决定戴在头顶正中，把它挡住。布丁的樱桃和梗、草莓蛋糕的草莓、柠檬的叶子、
+  蜂蜜的蜂蜜棒是单独的部件，戴着时整件藏到帽子下面（`data-topper`，转身也不露）；珍珠奶茶的吸管和杯子是一个部件，
+  从杯盖往上剪掉；菠萝的叶子是它的轮廓，留着，只是站在帽子后面。
   注意画法用 nonzero 填色，挖空要用 `hole()` 或反向路径。bridge 多了 `decor`（装饰 id 数组）：只换装扮时不重新加载宠物；
   减弱动态效果时装饰不晃不转。宠物改了形状或眼距，按交接说明 §2 重算。
 - **规则**在 `Packages/PetCore/Sources/PetCore/DressUp.swift`（有测试）：每天第一次打开 +1 分（App 变成 active 时，主页不提示），
