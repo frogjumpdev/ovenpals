@@ -212,7 +212,8 @@ struct DressUpScreen: View {
             ForEach(DecorSlot.allCases) { s in
                 let on = s == slot
                 let worn = wardrobe.worn(s, on: pet.id).flatMap(Decor.with(id:))
-                let (have, all) = wardrobe.count(s)
+                let count = wardrobe.count(s)
+                let have = count.have, all = count.all
                 Button { slot = s; note = nil } label: {
                     VStack(spacing: 2) {
                         Group {
@@ -806,7 +807,8 @@ struct DressUpScreen: View {
         revealing = nil
         busy = false
         bounce[decor.id, default: 0] += 1
-        let (have, all) = wardrobe.count(decor.slot)
+        let count = wardrobe.count(decor.slot)
+        let have = count.have, all = count.all
         showToast(have == all ? "\(decor.slot.title) complete · all \(all)" : "\(decor.name) · \(decor.slot.title) \(have)/\(all)")
         if gain.completedAll {
             try? await Task.sleep(for: .seconds(1.6))

@@ -131,7 +131,7 @@ struct WishCapsule: View {
                     .offset(y: -r * 0.5)
                 Rectangle().fill(.white.opacity(0.55)).frame(height: max(1, r * 0.11)).clipShape(Capsule())
                     .offset(y: 0)
-                    .mask(Circle())
+                    .mask { Circle() }
             }
             // twisted all the way (150°) the top stands at 135°, and opens on from there
             .rotationEffect(.degrees(open > 0 ? 135 + 40 * open : twist * 0.9))

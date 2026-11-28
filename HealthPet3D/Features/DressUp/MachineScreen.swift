@@ -151,7 +151,7 @@ final class MachineHost: NSObject {
             "worn": worn,
             "coins": store.coins,
             "all": Decor.all.map { ["id": $0.id, "slot": $0.slot.rawValue, "name": $0.name] },
-            "owned": Decor.all.map(\.id).filter(store.owns),
+            "owned": Decor.all.map(\.id).filter { store.owns($0) },
             "today": ["opened": today.contains(.opened), "workout": today.contains(.workout) || today.contains(.rest),
                       "night": today.contains(.night)],
             "restDay": model.today.map { model.activityTracker.isRestingOnRedDay($0) } ?? false,
@@ -176,7 +176,8 @@ final class MachineHost: NSObject {
         let pet = pet
         let outfit = store.outfit(for: pet.id)
         Task { @MainActor in
-            let picture = outfit.isEmpty ? nil : await PetSnapper.shared.picture(for: .init(pet: pet.id, decor: outfit, pose: .proud))
+            var picture: UIImage?
+            if !outfit.isEmpty { picture = await PetSnapper.shared.picture(for: .init(pet: pet.id, decor: outfit, pose: .proud)) }
             let card = WardrobeDoneCard(pet: pet, picture: picture, count: Decor.all.count)
             let renderer = ImageRenderer(content: card)
             renderer.scale = 3
