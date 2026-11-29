@@ -600,22 +600,22 @@ const FIT_OVERRIDES = {
   // the cup, is cut off above the lid; keep, the pineapple's leaves are its outline and stay behind the hat
   // 11-10 round 7: the bubble tea is 1.2× wider and 1.088× taller (pet-svg3d shape sx/sy), the pineapple 1.1× wider:
   // their numbers follow (the lid now starts at y 27.4; x and half scaled about the centre)
-  bubbletea: { topper: { above: 27.2 }, seatTop: 27.2, head: { x: 32, rot: 'auto', w: 0.8 }, slantHat: { x: 34, rot: -28, w: 0.9, deep: 8 }, pair: { cx: 50, half: 20.4 } },
+  bubbletea: { topper: { above: 27.2 }, seatTop: 27.2, head: { x: 32, rot: 'auto', w: 0.8 }, slantHat: { x: 34, rot: -20, w: 0.9, deep: 8 }, pair: { cx: 50, half: 20.4 } },
   pudding: { topper: { parts: [1, 2] }, wrap: false, head: { x: 61, rot: 'auto', k: 0.55 }, items: { chef: { x: 63.5, k: 0.65 }, tophat: { x: 63.5, k: 0.65 }, party: { x: 63, k: 0.7 }, cowboy: { x: 63.5, k: 0.6 }, foxmask: { x: 64, k: 0.8 } }, pair: { cx: 50, half: 19 } },
   strawberrycake: { topper: { parts: [1] }, head: { x: 28.5, rot: 'auto', w: 0.8, k: 0.9 }, pair: { cx: 50, half: 19 } },
-  lemon: { topper: { parts: [1] }, head: { x: 37, rot: 'auto', w: 0.85 }, slantHat: { x: 35, rot: -30, w: 0.9, deep: 8 }, pair: { cx: 50, half: 17 } },
-  honey: { topper: { parts: [1] }, head: { x: 36.3, rot: -10, w: 0.75 }, slantHat: { x: 33, rot: -26, w: 0.9, deep: 8 }, pair: { cx: 50, half: 15 } },
+  lemon: { topper: { parts: [1] }, head: { x: 37, rot: 'auto', w: 0.85 }, slantHat: { x: 35, rot: -20, w: 0.9, deep: 8 }, pair: { cx: 50, half: 17 } },
+  honey: { topper: { parts: [1] }, head: { x: 36.3, rot: -10, w: 0.75 }, slantHat: { x: 33, rot: -20, w: 0.9, deep: 8 }, pair: { cx: 50, half: 15 } },
   // 11-11 round 10 (user): the pineapple wears them at the lemon's angle, beside its leaves.
   // Pets with a peak (the onigiri's narrow tip, the mantou's swirl, the chili's stem, the milk carton's
   // cap) wear head things at a slant, like the baguette's cowboy hat. The onigiri's hat swallows the
   // tip (deep: how far a peak may go up inside the hat); slant: the hat rests its low end on the
   // shoulder and the peak stays beside it, never under it. cover: a flat hat stands in front of all of
   // the head under it, so no tip or rim shows through its foot (the white edge on the onigiri).
-  pineapple: { topper: { keep: true }, head: { x: 35, rot: -22, w: 0.85, deep: 8, slant: true }, slantHat: { x: 34, rot: -30, w: 0.9, deep: 8 }, pair: { cx: 50, half: 23.1 }, cover: true },
+  pineapple: { topper: { keep: true }, head: { x: 35, rot: -22, w: 0.85, deep: 8, slant: true }, slantHat: { x: 34, rot: -20, w: 0.9, deep: 8 }, pair: { cx: 50, half: 23.1 }, cover: true },
   onigiri: { head: { x: 48, rot: -30, deep: 16 }, cover: true },
   mantou: { head: { x: 33, rot: -32, w: 0.9, deep: 8, slant: true }, cover: true },
-  mochi: { slantHat: { x: 36, rot: -28, w: 0.9, deep: 8 } },
-  marshmallow: { slantHat: { x: 37, rot: -26, w: 0.9, deep: 8 } },
+  mochi: { slantHat: { x: 36, rot: -20, w: 0.9, deep: 8 } },
+  marshmallow: { slantHat: { x: 37, rot: -20, w: 0.9, deep: 8 } },
   chili: { seatAll: true, head: { x: 38, rot: -20, deep: 8, slant: true }, cover: true },
   warmmilk: { head: { x: 38, rot: -30, w: 0.85, deep: 10, slant: true }, cover: true },
 };
@@ -934,7 +934,8 @@ function placeDecor(dec, f, ctx = {}) {
       // pudding's cherry, the bubble tea's straw): it sits in the middle of the head, as on any other
       // pet, and covers the topper. The other head things still sit beside it.
       // slantHat (user, 2026-11-29 13:09): on these pets the same big hats are worn the mantou's way, on
-      // the left shoulder at a slant, with the topper (if any) left in view beside the hat
+      // the left shoulder at a slant (13:14: about 20°, a little straighter than the mantou's 32°), with the
+      // topper (if any) left in view beside the hat
       const sl = dec.over ? f.o.slantHat : null;
       const over = !sl && !!dec.over && !!f.o.topper;
       const head = sl ? { x: sl.x, rot: sl.rot, w: sl.w ?? 1, k: sl.k ?? 1, dy: 0 } : over ? { x: f.ex, rot: 'auto', w: 1, k: 1, dy: 0 } : f.head;
