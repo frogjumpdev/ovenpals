@@ -921,10 +921,31 @@ function wrapVols(f, dec, pl) {
 }
 
 /**
+ * Hand-set moves (user, 2026-11-29: 有几个装饰我想自己微调下位置): FIT_OVERRIDES[pet].nudge[id] =
+ * { dx, dy (pet units; the pet is 100 wide, y down), rot (degrees, clockwise), k (size) } is applied to
+ * every placement of that piece on that pet. The preview page tries values live through DECOR_NUDGE,
+ * which takes the place of the pet's own nudge for that piece.
+ */
+const DECOR_NUDGE = {};
+function nudgeOf(f, id) { return DECOR_NUDGE[f.id]?.[id] ?? f.o.nudge?.[id] ?? null; }
+function placeDecor(dec, f, ctx = {}) {
+  const out = placeDecorBase(dec, f, ctx);
+  const n = nudgeOf(f, dec.id);
+  if (!n || !out.length) return out;
+  // a pair (horns, wings) turns symmetrically: the mirrored one the other way
+  const pair = out.length > 1;
+  return out.map((pl) => {
+    if (!pl?.P) return pl;
+    const q = { ...pl, P: [pl.P[0] + (n.dx ?? 0), pl.P[1] + (n.dy ?? 0)], rot: (pl.rot ?? 0) + (n.rot ?? 0) * (pair && pl.mirror ? -1 : 1), s: pl.s * (n.k ?? 1) };
+    if (pl.vols) q.vols = wrapVols(f, dec, q);
+    return q;
+  });
+}
+/**
  * Placements of one decoration on one pet: a list of instances, each
  * { P: [x, y], z, rot, rx, ry, s, sz, mirror, kind }. The authoring point A lands on P.
  */
-function placeDecor(dec, f, ctx = {}) {
+function placeDecorBase(dec, f, ctx = {}) {
   const geomHalf = (k) => decorGeom(dec.pieces[k].d, dec.pieces[k].vol ?? 1, dec.pieces[k].cut ?? 0).half;
   switch (dec.place) {
     case 'hat': {
