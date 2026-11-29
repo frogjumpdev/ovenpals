@@ -600,20 +600,22 @@ const FIT_OVERRIDES = {
   // the cup, is cut off above the lid; keep, the pineapple's leaves are its outline and stay behind the hat
   // 11-10 round 7: the bubble tea is 1.2× wider and 1.088× taller (pet-svg3d shape sx/sy), the pineapple 1.1× wider:
   // their numbers follow (the lid now starts at y 27.4; x and half scaled about the centre)
-  bubbletea: { topper: { above: 27.2 }, seatTop: 27.2, head: { x: 32, rot: 'auto', w: 0.8 }, pair: { cx: 50, half: 20.4 } },
+  bubbletea: { topper: { above: 27.2 }, seatTop: 27.2, head: { x: 32, rot: 'auto', w: 0.8 }, slantHat: { x: 34, rot: -28, w: 0.9, deep: 8 }, pair: { cx: 50, half: 20.4 } },
   pudding: { topper: { parts: [1, 2] }, wrap: false, head: { x: 61, rot: 'auto', k: 0.55 }, items: { chef: { x: 63.5, k: 0.65 }, tophat: { x: 63.5, k: 0.65 }, party: { x: 63, k: 0.7 }, cowboy: { x: 63.5, k: 0.6 }, foxmask: { x: 64, k: 0.8 } }, pair: { cx: 50, half: 19 } },
   strawberrycake: { topper: { parts: [1] }, head: { x: 28.5, rot: 'auto', w: 0.8, k: 0.9 }, pair: { cx: 50, half: 19 } },
-  lemon: { topper: { parts: [1] }, head: { x: 37, rot: 'auto', w: 0.85 }, pair: { cx: 50, half: 17 } },
-  honey: { topper: { parts: [1] }, head: { x: 36.3, rot: -10, w: 0.75 }, pair: { cx: 50, half: 15 } },
+  lemon: { topper: { parts: [1] }, head: { x: 37, rot: 'auto', w: 0.85 }, slantHat: { x: 35, rot: -30, w: 0.9, deep: 8 }, pair: { cx: 50, half: 17 } },
+  honey: { topper: { parts: [1] }, head: { x: 36.3, rot: -10, w: 0.75 }, slantHat: { x: 33, rot: -26, w: 0.9, deep: 8 }, pair: { cx: 50, half: 15 } },
   // 11-11 round 10 (user): the pineapple wears them at the lemon's angle, beside its leaves.
   // Pets with a peak (the onigiri's narrow tip, the mantou's swirl, the chili's stem, the milk carton's
   // cap) wear head things at a slant, like the baguette's cowboy hat. The onigiri's hat swallows the
   // tip (deep: how far a peak may go up inside the hat); slant: the hat rests its low end on the
   // shoulder and the peak stays beside it, never under it. cover: a flat hat stands in front of all of
   // the head under it, so no tip or rim shows through its foot (the white edge on the onigiri).
-  pineapple: { topper: { keep: true }, head: { x: 35, rot: -22, w: 0.85, deep: 8, slant: true }, pair: { cx: 50, half: 23.1 }, cover: true },
+  pineapple: { topper: { keep: true }, head: { x: 35, rot: -22, w: 0.85, deep: 8, slant: true }, slantHat: { x: 34, rot: -30, w: 0.9, deep: 8 }, pair: { cx: 50, half: 23.1 }, cover: true },
   onigiri: { head: { x: 48, rot: -30, deep: 16 }, cover: true },
   mantou: { head: { x: 33, rot: -32, w: 0.9, deep: 8, slant: true }, cover: true },
+  mochi: { slantHat: { x: 36, rot: -28, w: 0.9, deep: 8 } },
+  marshmallow: { slantHat: { x: 37, rot: -26, w: 0.9, deep: 8 } },
   chili: { seatAll: true, head: { x: 38, rot: -20, deep: 8, slant: true }, cover: true },
   warmmilk: { head: { x: 38, rot: -30, w: 0.85, deep: 10, slant: true }, cover: true },
 };
@@ -931,10 +933,13 @@ function placeDecor(dec, f, ctx = {}) {
       // hat) does not squeeze in beside a pet's own topper (the
       // pudding's cherry, the bubble tea's straw): it sits in the middle of the head, as on any other
       // pet, and covers the topper. The other head things still sit beside it.
-      const over = !!dec.over && !!f.o.topper;
-      const head = over ? { x: f.ex, rot: 'auto', w: 1, k: 1, dy: 0 } : f.head;
+      // slantHat (user, 2026-11-29 13:09): on these pets the same big hats are worn the mantou's way, on
+      // the left shoulder at a slant, with the topper (if any) left in view beside the hat
+      const sl = dec.over ? f.o.slantHat : null;
+      const over = !sl && !!dec.over && !!f.o.topper;
+      const head = sl ? { x: sl.x, rot: sl.rot, w: sl.w ?? 1, k: sl.k ?? 1, dy: 0 } : over ? { x: f.ex, rot: 'auto', w: 1, k: 1, dy: 0 } : f.head;
       // k: a smaller hat than any pet gets otherwise, beside a topper that has to stay in view (the pudding's cherry)
-      const own = over ? {} : f.o.items?.[dec.id] ?? {};
+      const own = over || sl ? {} : f.o.items?.[dec.id] ?? {};
       const W = clamp(dec.fitW * f.w * head.w, dec.lo, dec.hi) * (own.k ?? head.k);
       const s = W / dec.W0;
       // hx (batch 2: the fox mask): worn to one side of the head, as a fraction of its width (a pet
@@ -949,7 +954,7 @@ function placeDecor(dec, f, ctx = {}) {
       const zp = flatPlane(dec, f, x0, W);
       // deep: how far a peak may go up inside the hat (a slanted hat swallows the onigiri's tip, the mantou's swirl)
       // seatW (batch 2: the sombrero, the witch hat): only the crown rests on the head, the brim reaches past it
-      const seat = hatSeat(f, x0, rot, W * (dec.seatW ?? 0.92), tilt, (own.deep ?? (over ? null : f.o.head?.deep) ?? dec.deep ?? 5) * s, zp, !over && !!f.o.head?.slant);
+      const seat = hatSeat(f, x0, rot, W * (dec.seatW ?? 0.92), tilt, (own.deep ?? (sl ? sl.deep : over ? null : f.o.head?.deep) ?? dec.deep ?? 5) * s, zp, sl ? true : !over && !!f.o.head?.slant);
       // sunk a little into a round head (the wrap covers it); on a flat top it stands right on the edge
       const foot = Math.max(...dec.pieces.filter((pc) => pc.d).map((pc) => analyzeBody(pc.d).bounds.maxY)) - dec.A[1];
       const sink = f.o.wrap === false ? 0.35 - foot * s : zp != null ? 0.6 * s : 1.8 * s;
@@ -958,7 +963,7 @@ function placeDecor(dec, f, ctx = {}) {
       const pl = { P, z: 0, rot, s, sz: 1, A: dec.A, mirror: !!dec.flip && x0 < f.ex - 4, zp };
       // front (batch 2: the fox mask, worn over the side of the head): its whole face clears the head, not only what is above its foot
       // over: the whole hat stands in front of the topper it covers
-      if (zp != null) pl.zp = Math.max(zp, aboveNeed(f, dec, pl, !!f.o.cover || !!dec.front || over));
+      if (zp != null) pl.zp = Math.max(zp, aboveNeed(f, dec, pl, !!f.o.cover || !!dec.front || over || !!sl));
       if (!dec.flat) pl.vols = wrapVols(f, dec, pl);
       return [pl];
     }
@@ -2008,7 +2013,7 @@ function mountDecor(m, opts = {}) {
   topperWatch?.observe(m.host, { childList: true, subtree: true });
   const setCover = (list) => {
     if (!tp) return;
-    const on = list.some((id) => DECOR_BY_ID[id]?.over);
+    const on = !f.o.slantHat && list.some((id) => DECOR_BY_ID[id]?.over);
     if (on !== covered) { covered = on; markTopper(true); }
   };
 
