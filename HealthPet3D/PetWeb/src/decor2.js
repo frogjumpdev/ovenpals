@@ -332,7 +332,7 @@ const DECOR2 = [
       { d: circ(67, 56.6, 1.8) + rrect(65.2, 57.4, 68.8, 59.6, 1) + FOX_TASSEL, color: '#D93A30', dz: -0.05, pivot: [63.6, 44.6], dangle: 0.7, rule: 'nonzero',
         paints: [{ d: rell(69.2, 62.6, 1.5, 4.4, -12), color: '#B32C25' }, { d: circ(67, 56.6, 1.8) + rrect(65.2, 57.4, 68.8, 59.6, 1), color: DC.gold },
                  { d: rell(66.2, 55.9, 0.6, 0.45), color: '#F7DC8C' }] },
-      { d: FOX_FACE, color: FOX_WHITE, rim: 0.5, rimColor: '#C4A97F',
+      { d: FOX_FACE, color: FOX_WHITE,
         paints: [{ d: 'M57.4 33C59.8 41.4 58.6 50.4 52.4 61L72 66V28Z', color: FOX_SHADE },
                  { d: rell(46.4, 39.6, 4.4, 2.2, -12) + rell(50, 55.8, 4.2, 3.8), color: FOX_LIGHT },
                  { d: FOX_EAR + mirX(FOX_EAR) + FOX_FLAME + FOX_BROWS + FOX_EYE_L + FOX_EYE_R + FOX_WHISK + rell(50, 61, 2.6, 1.1), color: DC.red },
