@@ -135,10 +135,18 @@ const bellSlit = (x, y) => rrect(r2(x - 1.7), r2(y + 0.5), r2(x + 1.7), r2(y + 1
 // ahoge: one lock springing up and curling over, a small second one beside it
 const AHOGE_MAIN = taper([...bez([50.4, 61.4], [48.8, 49.2], [52.4, 38.6], [61.4, 37.2], 26), ...bez([61.4, 37.2], [64.8, 36.8], [65.6, 40.8], [62.4, 42.6], 10).slice(1)], lin(4.8, 0.5));
 const AHOGE_SIDE = taper(bez([48.6, 61.4], [47, 54.2], [44.6, 49.8], [40.6, 47.8], 20), lin(3.4, 0.45));
-// fox mask: up-swept red eye marks round black slits, a red cord with a tassel hanging from its side
-const FOX_EYE_L = roundPoly([[47.8, 49.2], [36.4, 43.2], [41, 50.4]], [0.8, 0.5, 1.2]);
+// fox mask (11-29, user: 像小鹦鹉那样优化, one colour on every pet, the dull white it had on the onigiri):
+// a lacquered off-white face, shaded down its right side, a paler brow and snout; red ears, a flame on the
+// brow with a gold bead, two brow dots, eye marks that sweep up to the ears round black slits, whisker
+// dots and a red mouth; a red cord with a knot and a tassel under a gold cap
+const FOX_WHITE = '#E6D2B0', FOX_SHADE = '#D4BC94', FOX_LIGHT = '#F2E6CE';
+const FOX_EYE_L = taper(bez([48.2, 49.8], [44.6, 49], [40.2, 46.8], [36.4, 42.6], 18), leafW(2.9, 0.55));
 const FOX_EYE_R = mirX(FOX_EYE_L);
+const FOX_FLAME = 'M50 37.2C52 39.6 52.6 41.4 52.6 42.6C52.6 44.1 51.5 45 50 45C48.5 45 47.4 44.1 47.4 42.6C47.4 41.4 48 39.6 50 37.2Z';
+const FOX_BROWS = rell(44.2, 41.6, 1.6, 0.85, -14) + rell(55.8, 41.6, 1.6, 0.85, 14);
+const FOX_WHISK = [[43.2, 53.8, 0.62], [42.4, 55.9, 0.6], [43.9, 57.5, 0.55]].map(([x, y, r]) => circ(x, y, r) + circ(r2(100 - x), y, r)).join('');
 const FOX_CORD = taper(bez([63.6, 44.6], [66.4, 47.6], [67.6, 51.6], [67, 56], 16), 1.6);
+const FOX_TASSEL = 'M65.5 58.6H68.5C68.9 60.8 69.7 62.6 70.1 64.3C70.3 65.3 69.5 66 67 66C64.5 66 63.7 65.3 63.9 64.3C64.3 62.6 65.1 60.8 65.5 58.6Z';
 // alien antenna: a curved stalk, a ball with a soft glow round it
 const ANT_STALK = taper(bez([50, 61.4], [49.6, 54.4], [47.6, 49.4], [44.8, 45.8], 20), lin(2.8, 2));
 // pirate hat: a red plume tucked in behind its right side
@@ -320,13 +328,20 @@ const DECOR2 = [
     ] },
   { id: 'foxmask', zh: '狐狸面具', en: 'Fox mask', slot: 'head', culture: '夏日祭 / 日本', place: 'hat', flat: true, b2: true, A: [50, 49], W0: 30, fitW: 0.5, lo: 30, hi: 36, seatW: 0.5, base: 0, deep: 6, tilt: 16, hx: 0.24, front: true,
     pieces: [
-      { d: FOX_CORD, color: '#C7303A', alt: '#2F4A7A', dz: -0.1, pivot: [63.6, 44.6], dangle: 0.7 },
-      { d: circ(67, 56.6, 1.8) + rrect(65.2, 57.6, 68.8, 64.6, 1.6), color: '#D93A30', alt: '#3B5A8E', dz: -0.05, pivot: [63.6, 44.6], dangle: 0.7,
-        paints: [{ d: circ(67, 56.6, 1.8) + BAND(57.6, 59.2), color: DC.gold }] },
-      { d: FOX_FACE, color: DC.white, alt: '#E6D2B0',
-        paints: [{ d: FOX_EAR + mirX(FOX_EAR) + 'M50 37.4C51.8 39.6 52.4 41.2 52.4 42.4C52.4 43.8 51.4 44.6 50 44.6C48.6 44.6 47.6 43.8 47.6 42.4C47.6 41.2 48.2 39.6 50 37.4Z'
-                   + FOX_EYE_L + FOX_EYE_R + rell(50, 61, 2.6, 1.1), color: DC.red },
-                 { d: rell(43.6, 48.4, 3, 0.95, 20) + rell(56.4, 48.4, 3, 0.95, -20) + ell(50, 58.4, 2, 1.5), color: DC.ink }] }] },
+      { d: FOX_CORD, color: '#C7303A', dz: -0.1, pivot: [63.6, 44.6], dangle: 0.7 },
+      { d: circ(67, 56.6, 1.8) + rrect(65.2, 57.4, 68.8, 59.6, 1) + FOX_TASSEL, color: '#D93A30', dz: -0.05, pivot: [63.6, 44.6], dangle: 0.7, rule: 'nonzero',
+        paints: [{ d: rell(69.2, 62.6, 1.5, 4.4, -12), color: '#B32C25' }, { d: circ(67, 56.6, 1.8) + rrect(65.2, 57.4, 68.8, 59.6, 1), color: DC.gold },
+                 { d: rell(66.2, 55.9, 0.6, 0.45), color: '#F7DC8C' }] },
+      { d: FOX_FACE, color: FOX_WHITE, rim: 0.5, rimColor: '#C4A97F',
+        paints: [{ d: 'M57.4 33C59.8 41.4 58.6 50.4 52.4 61L72 66V28Z', color: FOX_SHADE },
+                 { d: rell(46.4, 39.6, 4.4, 2.2, -12) + rell(50, 55.8, 4.2, 3.8), color: FOX_LIGHT },
+                 { d: FOX_EAR + mirX(FOX_EAR) + FOX_FLAME + FOX_BROWS + FOX_EYE_L + FOX_EYE_R + FOX_WHISK + rell(50, 61, 2.6, 1.1), color: DC.red },
+                 { d: circ(50, 42.7, 0.8), color: DC.gold },
+                 { d: rell(43.6, 48.4, 3, 0.95, 20) + rell(56.4, 48.4, 3, 0.95, -20) + rell(50, 58.2, 2, 1.45), color: DC.ink },
+                 { d: circ(49.3, 57.7, 0.42), color: '#F7F2E6' }] },
+      // the knot where the cord leaves the mask
+      { d: circ(63.8, 44.9, 1.45), color: '#C7303A', dz: 0.05, paints: [{ d: circ(63.3, 44.4, 0.5), color: '#E8675A' }] },
+    ] },
   { id: 'antennae', zh: '外星人触角', en: 'Alien antennae', slot: 'head', culture: '外星人 / 科幻', place: 'pair', flat: true, b2: true, A: [50, 60], W0: 10, fitW: 0.13, lo: 8.5, hi: 11, sep: 2.3, splay: 14,
     pieces: [
       { d: ANT_STALK, color: '#3E4A3B', alt: '#E8E3D6', pivot: [50, 60], dangle: 0.9 },
@@ -503,6 +518,65 @@ const DECOR2 = [
     ] },
 ];
 for (const d of DECOR2) { DECOR.push(d); DECOR_BY_ID[d.id] = d; }
+
+// ---------- batch 1 pieces redrawn to batch 2's finish (11-29, user: 顺带也优化下「圣诞帽」和「厨师帽」) ----------
+// Their entries (fit, place, over) stay in decor.js; only the drawing is replaced here, where the helpers are.
+/** A round puff with n soft bumps round its edge (a pom-pom). */
+const fluff = (cx, cy, R, n, bump = 0.62, rot = -90) => {
+  const P = (k) => { const a = (rot + (k * 360) / n) * D2R; return [cx + R * Math.cos(a), cy + R * Math.sin(a)]; };
+  const rb = r2(2 * R * Math.sin(Math.PI / n) * bump);
+  let d = `M${r2(P(0)[0])} ${r2(P(0)[1])}`;
+  for (let k = 1; k <= n; k++) d += `A${rb} ${rb} 0 0 1 ${r2(P(k)[0])} ${r2(P(k)[1])}`;
+  return d + 'Z';
+};
+/** A band with round ends whose long edges are soft bumps (fur trim); returns the bumps' middles too. */
+const fluffBand = (x1, y1, x2, y2, n, bump = 0.7) => {
+  const r = (y2 - y1) / 2, a = x1 + r, b = x2 - r, step = (b - a) / n, rb = r2(step * bump);
+  let d = `M${r2(a)} ${y1}`;
+  for (let k = 1; k <= n; k++) d += `A${rb} ${rb} 0 0 1 ${r2(a + k * step)} ${y1}`;
+  d += `A${r2(r)} ${r2(r)} 0 0 1 ${r2(b)} ${y2}`;
+  for (let k = n - 1; k >= 0; k--) d += `A${rb} ${rb} 0 0 1 ${r2(a + k * step)} ${y2}`;
+  return { d: d + `A${r2(r)} ${r2(r)} 0 0 1 ${r2(a)} ${y1}Z`, mids: Array.from({ length: n }, (_, k) => a + (k + 0.5) * step), step };
+};
+/** The part of circle (cx, cy, r) outside circle (hx, hy, hr), as one closed shape (a crescent). Unlike
+ *  circ + hole, it stays a crescent where the piece reaches past the circle. */
+const crescent = (cx, cy, r, hx, hy, hr) => {
+  const dx = hx - cx, dy = hy - cy, d = Math.hypot(dx, dy), a = (r * r - hr * hr + d * d) / (2 * d), h = Math.sqrt(r * r - a * a);
+  const bx = cx + (a * dx) / d, by = cy + (a * dy) / d, P = [bx - (h * dy) / d, by + (h * dx) / d], Q = [bx + (h * dy) / d, by - (h * dx) / d];
+  const ang = (p, ox, oy) => Math.atan2(p[1] - oy, p[0] - ox), norm = (t) => ((t % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+  const away = Math.atan2(-dy, -dx), aP = ang(P, cx, cy), aQ = ang(Q, cx, cy), bQ = ang(Q, hx, hy), bP = ang(P, hx, hy);
+  const s1 = norm(away - aP) < norm(aQ - aP) ? 1 : 0, s2 = norm(away - bQ) < norm(bP - bQ) ? 1 : 0;
+  const pt = (q) => `${r2(q[0])} ${r2(q[1])}`;
+  return `M${pt(P)}A${r} ${r} 0 ${a > 0 ? 1 : 0} ${s1} ${pt(Q)}A${hr} ${hr} 0 ${d - a < 0 ? 1 : 0} ${s2} ${pt(P)}Z`;
+};
+const FUR_SHADE = '#ECE4D6';
+{
+  // Santa hat: the red cone in two reds (its far side and the fold's underside darker, a soft shine down
+  // the near side), a fur trim of soft tufts shaded under each tuft, a fluffy pom shaded on its lower side
+  const trim = fluffBand(35.2, 55.7, 64.8, 60.4, 6, 0.85), lit = fluffBand(34.9, 54.5, 64.5, 59.2, 6, 0.85);
+  DECOR_BY_ID.santa.pieces = [
+    { d: D(`M37.2 56.4C37.2 47.6 40.6 39.2 47.4 34.8C53.4 30.9 61.6 30.4 66.8 33.6C68.6 34.7 69.9 36.2 70.6 38
+           C70.8 38.6 70.2 39 69.7 38.6C68.6 37.4 67 36.9 65 37.4C61.8 38.2 60.7 42.6 61.4 47.6C61.8 50.6 62.3 53.6 62.8 56.4Z`), color: DC.red, vol: 0.7, nowrap: true,
+      paints: [{ d: 'M54.4 62C55 52.4 56.6 43.6 60.2 39.4C62.4 36.9 66.4 35.8 72 37.2L80 62Z', color: '#B9372C' },
+               { d: rell(41.7, 46.4, 1.15, 5.2, 16) + rell(50.6, 34.9, 0.9, 2.6, 62), color: '#EA6F60' }] },
+    { d: trim.d, color: DC.fur, vol: 0.9, rim: 0.8, dz: 0.4, cut: 1,
+      paints: [{ d: rrect(30, 50, 70, 66, 0), color: FUR_SHADE }, { d: lit.d, color: DC.fur }] },
+    { d: fluff(70, 39.3, 2.9, 8), color: DC.fur, vol: 0.9, rim: 0.5, dz: 5.6, pivot: [69.6, 38.6], dangle: 0.6,
+      paints: [{ d: crescent(71.1, 40.5, 3.4, 69.4, 38.5, 3.3), color: FUR_SHADE }] },
+  ];
+  DECOR_BY_ID.santa.iconFlat = true;
+  // chef hat: the same puffs and band, shaded on the far (right) side like the Santa hat; each side puff
+  // rounded off by a soft shade under its lower edge, the band shaded along its foot
+  DECOR_BY_ID.chef.pieces = [
+    { d: D(`M37 53V42.6C34 41.2 32.2 38.4 32.2 35.2C32.2 30.4 36.2 26.6 41 26.6C42 26.6 43 26.8 43.9 27.1C45.4 23.9 48 22 51.2 22
+           C54.6 22 57.4 24.1 58.6 27.2C59.4 27 60.2 26.9 61 26.9C65.5 26.9 69 30.5 69 35C69 38.4 66.9 41.3 63 42.6V53Z`), color: DC.fur, vol: 1, rim: 1.1,
+      paints: [{ d: crescent(61, 35, 8.1, 58, 32.2, 8.6) + crescent(41, 35.2, 8.8, 39.6, 32.6, 9.4)
+                   + 'M58.6 40.78A8.6 8.6 0 0 0 66 35.36V54H59C58.4 49.6 58.2 45 58.6 40.78Z', color: FUR_SHADE }] },
+    { d: rrect(35.8, 50.5, 64.2, 61, 2.2), color: DC.fur, vol: 1.1, rim: 1.1, dz: 0.3, cut: 1,
+      paints: [{ d: rell(50, 61.8, 16.4, 2.4) + 'M59.4 49V63H66V49Z', color: FUR_SHADE }] },
+  ];
+  DECOR_BY_ID.chef.iconFlat = true;
+}
 
 // ---------- neck pieces drawn for each pet (batch 2) ----------
 /** The necklace line raised by `up` (times the face's size): a collar sits up under the chin. */

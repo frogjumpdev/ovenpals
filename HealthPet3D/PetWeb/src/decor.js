@@ -592,7 +592,7 @@ const SLOTS = [
 const FIT_OVERRIDES = {
   // 11-11 round 11 (user): the baguette wears its neck things (not the bow tie, medal or tie) as a sash,
   // upper left to lower right across the loaf, beside the face
-  baguette: { head: { rot: -30 }, bandRot: -30, sash: { x: 33.5, y: 59.5, rot: 45, skip: ['necktie'] } },
+  baguette: { head: { rot: -30 }, bandRot: -30, sash: { x: 33.5, y: 59.5, rot: 45, skip: ['necktie'] }, tail: 'left' },
   // pets with a topper: head things sit beside it on the main part's top (rot 'auto' = follow it).
   // topper: a thing of its own on the head that a big hat with `over` covers (user, 2026-11-29; see
   // placeDecor and mountDecor): parts, the pet's parts that go under the hat (the cherry and its
@@ -601,7 +601,7 @@ const FIT_OVERRIDES = {
   // 11-10 round 7: the bubble tea is 1.2× wider and 1.088× taller (pet-svg3d shape sx/sy), the pineapple 1.1× wider:
   // their numbers follow (the lid now starts at y 27.4; x and half scaled about the centre)
   bubbletea: { topper: { above: 27.2 }, seatTop: 27.2, head: { x: 32, rot: 'auto', w: 0.8 }, pair: { cx: 50, half: 20.4 } },
-  pudding: { topper: { parts: [1, 2] }, wrap: false, head: { x: 61, rot: 'auto', k: 0.55 }, items: { chef: { x: 63.5, k: 0.65 }, tophat: { x: 63.5, k: 0.65 }, party: { x: 63, k: 0.7 }, cowboy: { x: 63.5, k: 0.6 } }, pair: { cx: 50, half: 19 } },
+  pudding: { topper: { parts: [1, 2] }, wrap: false, head: { x: 61, rot: 'auto', k: 0.55 }, items: { chef: { x: 63.5, k: 0.65 }, tophat: { x: 63.5, k: 0.65 }, party: { x: 63, k: 0.7 }, cowboy: { x: 63.5, k: 0.6 }, foxmask: { x: 64, k: 0.8 } }, pair: { cx: 50, half: 19 } },
   strawberrycake: { topper: { parts: [1] }, head: { x: 28.5, rot: 'auto', w: 0.8, k: 0.9 }, pair: { cx: 50, half: 19 } },
   lemon: { topper: { parts: [1] }, head: { x: 37, rot: 'auto', w: 0.85 }, pair: { cx: 50, half: 17 } },
   honey: { topper: { parts: [1] }, head: { x: 36.3, rot: -10, w: 0.75 }, pair: { cx: 50, half: 15 } },
@@ -1088,7 +1088,11 @@ function placeDecor(dec, f, ctx = {}) {
           return [-1, 1].map((side) => ({ P: [side < 0 ? sp[0] + 4 : sp[1] - 4, y], rot: side * -8, s, mirror: side < 0, A, zFix }));
         }
         case 'side': {
-          const y = f.top + f.h * (dec.fy ?? 0.5);
+          // measured on the main part (11-29, user): on a pet with a topper (the cherry, the strawberry,
+          // the pineapple's leaves, the honey dipper) the whole outline's top is the topper's, and a parrot
+          // put a quarter of the way down from there stood in the air beside it
+          const top = f.o.topper ? f.topMain(f.cx) ?? f.top : f.top;
+          const y = top + (f.bottom - top) * (dec.fy ?? 0.5);
           const sp = f.spanAt(f.cx, y) || [f.b.minX, f.b.maxX];
           const s = clamp((f.h * dec.fitH) / dec.W0, 0.8, 1.2);
           return [{ P: [sp[1], y], rot: 6, s, A, zFix }];
@@ -1165,8 +1169,15 @@ function placeDecor(dec, f, ctx = {}) {
     }
     case 'tail': {
       const y = f.bottom - 7;
-      const sp = f.spanAt(f.cx, y) || [f.b.minX, f.b.maxX];
       const s = clamp(f.w / 70, 0.8, 1.1);
+      // tail: 'left' (11-29, user: the baguette, whose lower end is on the left): out of the left side of
+      // the body, where it reaches lowest, instead of hanging in the air under the loaf's right end
+      if (f.o.tail === 'left') {
+        let l = null;
+        for (let x = f.b.minX - 1; x < f.b.maxX + 1 && l == null; x += 0.1) if (isInside(f.main.polys, x, y)) l = x;
+        return [{ P: [(l ?? f.b.minX) + 4, y], z: -f.half * 0.45, rot: 0, s, sz: 1, mirror: true, kind: 'tail' }];
+      }
+      const sp = f.spanAt(f.cx, y) || [f.b.minX, f.b.maxX];
       return [{ P: [sp[1] - 4, y], z: -f.half * 0.45, rot: 0, s, sz: 1, kind: 'tail' }];
     }
   }
@@ -2056,7 +2067,8 @@ function decorIcon(dec, size = 40) {
     const k = dec.W0 / 2 + 0.6;
     return `<svg viewBox="${r2(50 - k)} ${r2(50 - k)} ${r2(2 * k)} ${r2(2 * k)}" width="${size}" height="${size}" aria-hidden="true"><g transform="rotate(${dec.tilt ?? 0} 50 50)">${stickerArt(dec)}</g></svg>`;
   }
-  if (['specs', 'muzzle', 'collar', 'behind'].includes(dec.place) || (dec.b2 && dec.flat)) return flatIcon(dec, size);
+  // iconFlat: a batch 1 piece redrawn to batch 2's finish (the Santa hat, the chef hat) draws its chip the same way
+  if (['specs', 'muzzle', 'collar', 'behind'].includes(dec.place) || (dec.flat && (dec.b2 || dec.iconFlat))) return flatIcon(dec, size);
   if (dec.place === 'orbit') {
     const pc = dec.pieces[0], one = (x, y, k) => `<path d="${pc.d}" fill="${pc.color}" transform="translate(${x} ${y}) scale(${k}) translate(-50 -50)"/>`;
     return `<svg viewBox="30 36 40 28" width="${size}" height="${size}" aria-hidden="true"><ellipse cx="50" cy="50" rx="15" ry="4.4" fill="none" stroke="${pc.color}" stroke-width=".8" stroke-dasharray="1.6 2.2" opacity=".55"/>`
