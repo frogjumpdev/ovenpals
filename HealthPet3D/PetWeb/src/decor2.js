@@ -551,14 +551,14 @@ const crescent = (cx, cy, r, hx, hy, hr) => {
 };
 const FUR_SHADE = '#ECE4D6';
 {
-  // Santa hat: the red cone in two reds (its far side and the fold's underside darker, a soft shine down
-  // the near side), a fur trim of soft tufts shaded under each tuft, a fluffy pom shaded on its lower side
+  // Santa hat: the red cone in two reds (its far side and the fold's underside darker; no shine: user,
+  // 2026-11-30, 高光和其他装饰不是一种风格), a fur trim of soft tufts shaded under each tuft, a fluffy pom
+  // shaded on its lower side
   const trim = fluffBand(35.2, 55.7, 64.8, 60.4, 6, 0.85), lit = fluffBand(34.9, 54.5, 64.5, 59.2, 6, 0.85);
   DECOR_BY_ID.santa.pieces = [
     { d: D(`M37.2 56.4C37.2 47.6 40.6 39.2 47.4 34.8C53.4 30.9 61.6 30.4 66.8 33.6C68.6 34.7 69.9 36.2 70.6 38
            C70.8 38.6 70.2 39 69.7 38.6C68.6 37.4 67 36.9 65 37.4C61.8 38.2 60.7 42.6 61.4 47.6C61.8 50.6 62.3 53.6 62.8 56.4Z`), color: DC.red, vol: 0.7, nowrap: true,
-      paints: [{ d: 'M54.4 62C55 52.4 56.6 43.6 60.2 39.4C62.4 36.9 66.4 35.8 72 37.2L80 62Z', color: '#B9372C' },
-               { d: rell(41.7, 46.4, 1.15, 5.2, 16) + rell(50.6, 34.9, 0.9, 2.6, 62), color: '#EA6F60' }] },
+      paints: [{ d: 'M54.4 62C55 52.4 56.6 43.6 60.2 39.4C62.4 36.9 66.4 35.8 72 37.2L80 62Z', color: '#B9372C' }] },
     { d: trim.d, color: DC.fur, vol: 0.9, rim: 0.8, dz: 0.4, cut: 1,
       paints: [{ d: rrect(30, 50, 70, 66, 0), color: FUR_SHADE }, { d: lit.d, color: DC.fur }] },
     { d: fluff(70, 39.3, 2.9, 8), color: DC.fur, vol: 0.9, rim: 0.5, dz: 5.6, pivot: [69.6, 38.6], dangle: 0.6,
