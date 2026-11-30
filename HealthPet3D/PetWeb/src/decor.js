@@ -618,7 +618,60 @@ const FIT_OVERRIDES = {
   marshmallow: { slantHat: { x: 37, rot: -20, w: 0.9, deep: 8 } },
   chili: { seatAll: true, head: { x: 38, rot: -20, deep: 8, slant: true }, cover: true },
   warmmilk: { head: { x: 38, rot: -30, w: 0.85, deep: 10, slant: true }, cover: true },
+  // flat tops whose every slice is drawn (their paints are bands, see paintPlan): a hat tucked behind the
+  // top edge is cut along it by a straight line (user, 2026-11-30: 蛋白棒、抹茶戴帽子时会出现图层遮盖)
+  proteinbar: { cover: true },
+  matcha: { cover: true },
 };
+
+// Hand-set moves the user made on the preview page (微调位置, 2026-11-30): { dx, dy, rot, k } per piece,
+// added to where the rules above put it (see placeDecor). They become FIT_OVERRIDES[pet].nudge.
+const HAND_NUDGES = {
+  bubbletea: {
+    crown: { dx: -2.5, dy: 1 }, party: { dx: -2, dy: 1.5 }, santa: { dx: -2.5, dy: 1.5 },
+  },
+  chili: {
+    chef: { dx: 2.5, dy: -1.5, rot: 4 }, cowboy: { dx: 5, dy: -2 }, headdress: { dx: 4, dy: -2 },
+    piratehat: { dx: 2, dy: 1 }, sombrero: { dx: 4, dy: -2 }, tophat: { dx: 5.5, dy: -2, k: 1.09 },
+    witch: { dx: 2, dy: 0.5, k: 1.06 },
+  },
+  honey: {
+    chef: { dx: 3, dy: -4.5, rot: 2 }, clownhat: { dx: 2, dy: -3, k: 1.12 }, cowboy: { dx: 3, dy: -4.5, k: 1.18 },
+    crown: { dx: 1, dy: -4.5, rot: 2 }, headdress: { dx: 3, dy: -3, k: 1.03 }, lantern: { dx: 20, dy: 24 },
+    party: { dy: -5.5, rot: 2 }, piratehat: { dx: 2, dy: -3, k: 1.09 }, santa: { dx: 0.5, dy: -4.5, rot: 4 },
+    sombrero: { dx: 3, dy: -0.5 }, tophat: { dx: 3, dy: -7, k: 1.12 }, witch: { dx: 3, dy: -6, k: 1.12 },
+  },
+  lemon: {
+    chef: { dx: 3, dy: -4, rot: -2 }, clownhat: { dx: 6, dy: -6 }, cowboy: { dx: 5, dy: -6 },
+    crown: { dy: -3, rot: -8 }, headdress: { dx: 6, dy: -6 }, party: { dx: 3, dy: -4, rot: -4 },
+    piratehat: { dx: 6, dy: -6 }, santa: { dy: -3 }, sombrero: { dx: 6, dy: -5 }, tophat: { dx: 5, dy: -6, rot: -6 },
+    witch: { dx: 6, dy: -7 },
+  },
+  marshmallow: {
+    chef: { dx: 11, dy: -6 }, clownhat: { dx: 11, dy: -6 }, cowboy: { dx: 11, dy: -6 }, crown: { dx: 11, dy: -6 },
+    headdress: { dx: 11, dy: -6 }, party: { dx: 11, dy: -6 }, piratehat: { dx: 11, dy: -6 },
+    santa: { dx: 11, dy: -6 }, sombrero: { dx: 11, dy: -6 }, tophat: { dx: 11, dy: -6 }, witch: { dx: 11, dy: -6 },
+  },
+  onigiri: {
+    clownhat: { dx: -2.5, dy: 1.5, rot: 6 },
+  },
+  pineapple: {
+    chef: { dx: 3, dy: -5.5 }, clownhat: { dx: 4.5, dy: -5.5, k: 1.21 }, cowboy: { dx: 5, dy: -6, rot: -2 },
+    crown: { dx: 0.5, dy: -2.5, rot: -6, k: 1.06 }, headdress: { dx: 5, dy: -6 },
+    party: { dx: 1, dy: -3.5, rot: -6, k: 1.06 }, piratehat: { dx: 5.5, dy: -4, k: 1.27 },
+    santa: { dx: 2, dy: -4.5, rot: -4, k: 1.15 }, sombrero: { dx: 6, dy: -4, k: 1.12 },
+    tophat: { dx: 3, dy: -7, rot: -8, k: 1.12 }, witch: { dx: 6.5, dy: -8.5, k: 1.27 },
+  },
+  warmmilk: {
+    chef: { dx: 4, dy: 1.5, rot: 8 }, clownhat: { dx: 4.5, dy: 2.5, rot: 10, k: 1.12 },
+    cowboy: { dx: 4.5, dy: 2.5, rot: 6, k: 1.21 }, crown: { dx: 2.5, dy: 2, rot: 8, k: 1.06 },
+    headdress: { dx: 4, dy: 3, rot: 6 }, party: { dx: 4.5, dy: 0.5, rot: 8 },
+    piratehat: { dx: 5, dy: 3, rot: 10, k: 1.12 }, santa: { dx: 4, dy: 0.5, rot: 4 },
+    sombrero: { dx: 5, dy: 2, rot: 8 }, tophat: { dx: 5, dy: 1.5, rot: 6, k: 1.18 },
+    witch: { dx: 5.5, dy: 1, rot: 6, k: 1.21 },
+  },
+};
+for (const [pet, n] of Object.entries(HAND_NUDGES)) FIT_OVERRIDES[pet] = { ...FIT_OVERRIDES[pet], nudge: { ...FIT_OVERRIDES[pet]?.nudge, ...n } };
 
 // ---------- geometry: one decoration piece as a slice object ----------
 const DGEO = new Map();
