@@ -357,10 +357,16 @@ widget_ready() {
   done
   echo "widget pictures not ready after 3 minutes"
 }
+# home first: a fresh install celebrates the week there, and its card would cover the gallery;
+# meanwhile the pictures are taken
+xcrun simctl ui "$UDID" appearance light
+launch widget-home -3d.appearance light
+pet_ready widget-home
+widget_ready
+sleep 6
 for mode in light dark; do
   xcrun simctl ui "$UDID" appearance "$mode"
   launch "widget-$mode" -hp3dRoute widget -3d.appearance "$mode"
-  widget_ready
   sleep 3;   shot "70-$mode-widget-day"
   launch "widget-looks-$mode" -hp3dRoute widget:looks -3d.appearance "$mode"
   sleep 3;   shot "71-$mode-widget-looks"

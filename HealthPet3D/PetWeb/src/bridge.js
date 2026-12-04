@@ -77,7 +77,12 @@ function energyTick(dt) {
   dir.request(pool[Math.floor(Math.random() * pool.length)], { prio: 0.5, kind: 'ambient' });
 }
 
+// when a newly mounted or newly dressed pet has settled (PetSnapper's pictures wait for it)
+let settledAt = 0;
+const SETTLE_MS = 600;
+
 function mount() {
+  settledAt = performance.now() + SETTLE_MS;
   applyTheme();
   placeStage();
   applyEnergy();
@@ -343,6 +348,7 @@ window.Pet = {
     applyTheme();
     placeStage();
     if (outfit) {
+      settledAt = performance.now() + SETTLE_MS;
       decor.set(cfg.decor);
       reportOutfit();
       // a still picture is drawn once: draw it again with the new outfit, then tell the app it is on screen
@@ -397,13 +403,18 @@ window.Pet = {
   },
   /**
    * The app's pictures of dressed pets (PetSnapper, a second hidden page): show this still on
-   * `bg`, then say `shot` with `token` once it is on screen.
+   * `bg`, then say `shot` with `token` once it is on screen. The app takes each picture twice (on
+   * black and on white) and they must show the very same frame, so a pet just mounted or just
+   * dressed settles first: its smooth slices come in when the page is idle, and two frames after
+   * the outfit the drops and dots of an expression are lifted above a hat.
    */
   shoot(o = {}, token = '', bg = 'transparent') {
     document.documentElement.style.background = bg;
     this.configure(o);
-    if (cfg.still) drawStill(cfg.still);
-    requestAnimationFrame(() => requestAnimationFrame(() => post({ type: 'shot', token })));
+    setTimeout(() => {
+      if (cfg.still) drawStill(cfg.still);
+      requestAnimationFrame(() => requestAnimationFrame(() => post({ type: 'shot', token })));
+    }, Math.max(0, settledAt - performance.now()));
   },
   /** Something happened around the pet (a scroll, a button): keeps it from dozing off. */
   activity() { dir?.activity(); },
