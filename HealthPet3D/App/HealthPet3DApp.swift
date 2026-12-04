@@ -46,11 +46,17 @@ struct HealthPet3DApp: App {
                     // back after a few hours the same day: the pet says hello (PRD §5.3)
                     if phase == .background { home.markAway() }
                 }
+                // the home screen widget: the day's inputs and the main pet's pictures (PRD §10.3)
+                .task(id: widgetOrder) { await WidgetFeed.shared.update(widgetOrder) }
                 .onChange(of: model.sleepSchedule) { rescheduleNotifications() }
                 .onChange(of: model.mainPetID) { rescheduleNotifications() }
                 .onChange(of: home.notifyBedtime) { rescheduleNotifications() }
                 .onChange(of: home.notifyMorning) { rescheduleNotifications() }
         }
+    }
+
+    private var widgetOrder: WidgetFeed.Order {
+        model.widgetOrder(energy: home.energyOverride ?? model.energy)
     }
 
     private func rescheduleNotifications() {
@@ -61,6 +67,10 @@ struct HealthPet3DApp: App {
 
 enum Route: Hashable {
     case today, pets, lockedPets, pet(String), dressUp(String), share, memories, settings
+    #if DEBUG
+    /// The home screen widget as the app feeds it (screenshots only).
+    case widget(everyLook: Bool)
+    #endif
 }
 
 @MainActor
@@ -87,6 +97,9 @@ struct RootView: View {
                     case .share: ShareScreen()
                     case .memories: MemoriesScreen()
                     case .settings: SettingsScreen()
+                    #if DEBUG
+                    case .widget(let everyLook): WidgetGalleryScreen(everyLook: everyLook)
+                    #endif
                     }
                 }
         }
@@ -100,7 +113,7 @@ struct RootView: View {
     }
 
     #if DEBUG
-    /// For screenshots on the simulator: `-hp3dRoute today|pets|pet:chili|dress:chili|share|memories|settings`.
+    /// For screenshots on the simulator: `-hp3dRoute today|pets|pet:chili|dress:chili|share|memories|settings|widget|widget:looks`.
     private static func launchRoute() -> [Route] {
         guard let raw = UserDefaults.standard.string(forKey: "hp3dRoute") else { return [] }
         switch raw {
@@ -110,6 +123,8 @@ struct RootView: View {
         case "share": return [.today, .share]
         case "memories": return [.memories]
         case "settings": return [.settings]
+        case "widget": return [.widget(everyLook: false)]
+        case "widget:looks": return [.widget(everyLook: true)]
         default:
             if raw.hasPrefix("pet:") { return [.pets, .pet(String(raw.dropFirst(4)))] }
             if raw.hasPrefix("dress:") {
