@@ -1,6 +1,9 @@
 #!/bin/bash
 # Screenshots of Ovenpals (the HealthPet3D target) on the iPhone 18 Pro simulator, without opening Simulator.app.
-# Usage: HealthPet3D/tools/sim-shots.sh <simulator udid> <output folder> [all|extra|bubble]
+# Usage: HealthPet3D/tools/sim-shots.sh <simulator udid> <output folder> [all|extra|bubble] [watch|whoop]
+#   whoop = every launch shows a Whoop wearer's demo data (-hp3dDemo whoop: the recovery bar, the strain
+#           bubble, the three Whoop pets, Whoop linked in Settings), plus part 9 (a red day taken easy and
+#           the Whoop pets' pages). watch (the default) = the Apple Watch demo data, as before.
 #   extra = only parts 4 to 8 (first-open steps, share cards, page ends, Toast's page, the tour,
 #           the tap-to-explain notes, PRD v0.3, Dress up, the bubble and Settings redesign)
 #   bubble = only part 8 (the pet's bubble, the pop-up cards, Settings, the time wheels, sheets)
@@ -11,6 +14,9 @@ set -u
 UDID="$1"
 OUT="$2"
 ONLY="${3:-all}"
+WEARER="${4:-watch}"
+DEMO=()
+[[ "$WEARER" == whoop ]] && DEMO=(-hp3dDemo whoop)
 APP_PATH="build/dd/Build/Products/Debug-iphonesimulator/HealthPet3D.app"
 BUNDLE="com.ovenpals.app"
 mkdir -p "$OUT"
@@ -70,7 +76,7 @@ launch() {
   # waits out its minute on every launch and the timed shots miss) and fail outright under ~/Desktop.
   # It ends by itself when the app does.
   xcrun simctl launch --console-pty --terminate-running-process "$UDID" "$BUNDLE" \
-    -3d.onboarded YES -3d.tourDone YES -hp3dDressUp ready "$@" </dev/null >"$OUT/console-$name.log" 2>&1 &
+    -3d.onboarded YES -3d.tourDone YES -hp3dDressUp ready ${DEMO[@]+"${DEMO[@]}"} "$@" </dev/null >"$OUT/console-$name.log" 2>&1 &
   first_frame
 }
 
@@ -309,6 +315,32 @@ sleep 4;   shot 50-light-week-card
 launch asleep-say -hp3dSay "Mm… so sleepy." -hp3dMood bedtime -3d.appearance light
 pet_ready asleep-say
 sleep 5;   shot 51-light-bubble-other
+
+# 9. Only for a Whoop wearer: today is a red day taken easy (recovery 27%, strain 6.2: the pet takes the
+# day off, 放假), on home and Today, light and dark; the Whoop pets' pages and Pets with the supply squad
+if [[ "$WEARER" == whoop ]]; then
+  for mode in light dark; do
+    xcrun simctl ui "$UDID" appearance "$mode"
+    launch "red-home-$mode" -hp3dDemo whoop-red -3d.appearance "$mode"
+    pet_ready "red-home-$mode"
+    sleep 5;   shot "60-$mode-red-day-home"
+    launch "red-today-$mode" -hp3dDemo whoop-red -hp3dRoute today -3d.appearance "$mode"
+    sleep 2;   shot "61-$mode-red-day-today"
+  done
+  xcrun simctl ui "$UDID" appearance light
+  launch red-note -hp3dDemo whoop-red -hp3dNote rest -3d.appearance light
+  pet_ready red-note
+  sleep 7;   shot 62-light-red-day-rest-note
+  launch strain-feed -hp3dFeed load -3d.appearance light
+  pet_ready strain-feed
+  sleep 8;   shot 63-light-strain-bubble
+  for pet in honey warmmilk proteinbar; do
+    launch "whoop-pet-$pet" -hp3dRoute "pet:$pet" -3d.appearance light
+    sleep 5;   shot "64-light-pet-$pet"
+  done
+  launch whoop-pets-end -hp3dRoute pets -hp3dScrollEnd YES -3d.appearance light
+  sleep 3;   shot 65-light-pets-end
+fi
 
 xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1
 wait   # the last launch's console

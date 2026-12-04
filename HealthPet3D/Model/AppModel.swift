@@ -125,6 +125,8 @@ final class AppModel {
         } else {
             whoopStatus = defaults.bool(forKey: Keys.whoopConnected) ? .connected : .notConnected
         }
+        // Screenshots of a Whoop wearer: Settings shows Whoop linked (its demo data is read in refresh()).
+        if dataMode == .demo && Self.demoWearer != .appleWatch { whoopStatus = .connected }
 
         // Show yesterday's pet straight away; refresh() replaces it with fresh data.
         evaluate(store.cachedSnapshots, now: Date(), recordMemories: false)
@@ -240,6 +242,16 @@ final class AppModel {
         defaults.set(connected, forKey: Keys.whoopConnected)
     }
 
+    /// Whose watch the demo data comes from. Debug `-hp3dDemo whoop|whoop-red` for screenshots of a Whoop
+    /// wearer (whoop-red = today is a red day, taken easy); Apple Watch otherwise.
+    static var demoWearer: DemoHealthProvider.Wearer {
+        #if DEBUG
+        UserDefaults.standard.string(forKey: "hp3dDemo").flatMap(DemoHealthProvider.Wearer.init) ?? .appleWatch
+        #else
+        .appleWatch
+        #endif
+    }
+
     // MARK: - Refresh
 
     /// Pulls the last 30 days from every source, merges them per day and works everything out again.
@@ -254,7 +266,7 @@ final class AppModel {
 
         switch dataMode {
         case .demo:
-            collected = (try? await DemoHealthProvider().snapshots(from: start, to: now)) ?? []
+            collected = (try? await DemoHealthProvider(wearer: Self.demoWearer).snapshots(from: start, to: now)) ?? []
 
         case .live:
             // Asks only for types added since the user first connected (e.g. workouts); no sheet otherwise.
