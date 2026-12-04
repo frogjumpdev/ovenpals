@@ -279,7 +279,7 @@ sleep 9;   shot 37-machine-dark
 fi
 
 # 8. The bubble and Settings redesign (bubble-settings-v1, decided 2026-11-16), light and dark: the
-# pet's line (B 轻泡串) plain and with a data icon, the pet switcher and 「…」 cards, Settings B from
+# pet's line (B 轻泡串) plain and with a data icon, the 「…」 card, Settings B from
 # top to end, Share's options card, 「Watch got it wrong?」 on the new wheel, the first open's
 # bedtime wheel and the week card's sheet
 for mode in light dark; do
@@ -290,9 +290,6 @@ for mode in light dark; do
   launch "say-icon-$mode" -hp3dSay "Running logged. Proud of you!" -3d.appearance "$mode"
   pet_ready "say-icon-$mode"
   sleep 5;   shot "41-$mode-bubble-workout"
-  launch "pop-pets-$mode" -hp3dPop pets -3d.appearance "$mode"
-  pet_ready "pop-pets-$mode"
-  sleep 4;   shot "42-$mode-pet-switcher"
   launch "pop-more-$mode" -hp3dPop more -3d.appearance "$mode"
   pet_ready "pop-more-$mode"
   sleep 4;   shot "43-$mode-more"
