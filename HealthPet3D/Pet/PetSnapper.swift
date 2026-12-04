@@ -209,9 +209,18 @@ final class PetSnapper {
             web.scrollView.contentInsetAdjustmentBehavior = .never
             web.isUserInteractionEnabled = false
             web.accessibilityElementsHidden = true
+            if #available(iOS 26.0, *) {
+                // iOS 26 softens what a scroll view shows under the status bar (its edge effect): a
+                // tall hat near the top of the page came out blurred, with a haze above it
+                let scroll = web.scrollView
+                for edge in [scroll.topEdgeEffect, scroll.bottomEdgeEffect, scroll.leftEdgeEffect, scroll.rightEdgeEffect] {
+                    edge.isHidden = true
+                }
+            }
             // At the back of the window, fully opaque: the app's screens (opaque canvas) cover it. A
             // nearly transparent web view draws, but its snapshot comes out nearly transparent too.
-            let holder = UIView(frame: web.frame)
+            // It sits in the middle of the window, away from the status bar.
+            let holder = UIView(frame: web.frame.offsetBy(dx: 0, dy: max(0, (window.bounds.height - Self.side) / 2)))
             holder.isUserInteractionEnabled = false
             holder.accessibilityElementsHidden = true
             holder.addSubview(web)

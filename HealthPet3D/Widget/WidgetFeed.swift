@@ -24,8 +24,8 @@ final class WidgetFeed {
         var outfit: [String]
     }
 
-    /// Bumped when pet.html draws the pets or their effects differently, so the pictures are taken again.
-    static let picturesVersion = 2
+    /// Bumped when the pets or their effects come out differently, so the pictures are taken again.
+    static let picturesVersion = 3
     /// The pictures' side in pixels: the pet is about 87 pt wide on a 170 pt widget, its picture
     /// about 184 pt.
     static let pictureSide: CGFloat = 560
