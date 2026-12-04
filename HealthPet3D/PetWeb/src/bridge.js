@@ -183,18 +183,12 @@ function reportOutfit() {
   }));
 }
 
-/**
- * A posed, motionless frame, for the pictures the app shows in grids and share cards.
- * 'neutral' and 'happy' (^^ eyes) stand as they are; any expression id is drawn at its key pose,
- * with its effects (the home screen widget's sun, notes, cloud, moon and Zzz: PRD §10.3), and
- * 'id@seconds' at that moment of it instead. 'proud' (骄傲挺胸) is the main pet on share cards.
- */
+/** A posed, motionless frame, for the pictures the app shows in grids and share cards. */
 function drawStill(kind) {
-  const [id, at] = String(kind).split('@');
-  const e = EXPR_BY_ID[id];
-  if (e && id !== 'idle') {
-    const t = at === undefined ? e.key : Math.min(Math.max(Number(at) || 0, 0), e.dur - 1e-3);
-    const st = e.f(t, pet.anchors);
+  if (kind === 'proud') {
+    // 骄傲挺胸 at its key pose: the main pet on share cards
+    const e = EXPR_BY_ID.proud;
+    const st = e.f(e.key, pet.anchors);
     pet.frame(st);
     decor.frame(st, 0, 0);
     return;
