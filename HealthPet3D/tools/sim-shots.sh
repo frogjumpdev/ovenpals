@@ -1,12 +1,13 @@
 #!/bin/bash
 # Screenshots of Ovenpals (the HealthPet3D target) on the iPhone 18 Pro simulator, without opening Simulator.app.
-# Usage: HealthPet3D/tools/sim-shots.sh <simulator udid> <output folder> [all|extra|bubble] [watch|whoop]
+# Usage: HealthPet3D/tools/sim-shots.sh <simulator udid> <output folder> [all|extra|bubble|widget] [watch|whoop]
 #   whoop = every launch shows a Whoop wearer's demo data (-hp3dDemo whoop: the recovery bar, the strain
 #           bubble, the three Whoop pets, Whoop linked in Settings), plus part 9 (a red day taken easy and
 #           the Whoop pets' pages). watch (the default) = the Apple Watch demo data, as before.
 #   extra = only parts 4 to 8 (first-open steps, share cards, page ends, Toast's page, the tour,
 #           the tap-to-explain notes, PRD v0.3, Dress up, the bubble and Settings redesign)
 #   bubble = only part 8 (the pet's bubble, the pop-up cards, Settings, the time wheels, sheets)
+#   widget = only part 10 (the home screen widget, as the app feeds it)
 # Needs a Debug build in build/dd (see HealthPet3D/README.md). Shuts the simulator down at the end.
 # Each launch writes its own console-<name>.log; lines starting with [pet] say how long the
 # living pet took to load (ready / drawn) and show any page error.
@@ -160,7 +161,7 @@ for mode in light dark; do
 done
 fi
 
-if [[ "$ONLY" != bubble ]]; then
+if [[ "$ONLY" != bubble && "$ONLY" != widget ]]; then
 # 4. Screens the parts above don't reach: the first open's other steps, the today and pets
 # share cards, the ends of the long pages (Settings, Memories), and Toast's page again
 xcrun simctl ui "$UDID" appearance light
@@ -278,6 +279,7 @@ pet_ready machine-dark
 sleep 9;   shot 37-machine-dark
 fi
 
+if [[ "$ONLY" != widget ]]; then
 # 8. The bubble and Settings redesign (bubble-settings-v1, decided 2026-11-16), light and dark: the
 # pet's line (B 轻泡串) plain and with a data icon, the 「…」 card, Settings B from
 # top to end, Share's options card, 「Watch got it wrong?」 on the new wheel, the first open's
@@ -338,6 +340,31 @@ if [[ "$WEARER" == whoop ]]; then
   launch whoop-pets-end -hp3dRoute pets -hp3dScrollEnd YES -3d.appearance light
   sleep 3;   shot 65-light-pets-end
 fi
+fi
+
+# 10. The home screen widget (PRD §10.3; design v3 「宠物的独处时光」, decided 2026-11-15): the app
+# photographs the main pet in its outfit (15 looks, by day and at night) into the App Group, then the
+# debug gallery shows the widget's own view at the design board's times of day and in every look.
+# Putting a widget on the simulator's home screen can't be scripted.
+widget_ready() {
+  local group tries
+  group=$(xcrun simctl get_app_container "$UDID" "$BUNDLE" group.com.ovenpals.app 2>/dev/null) || { echo "no App Group container"; return; }
+  for tries in {1..180}; do
+    if (( $(ls "$group/Widget/" 2>/dev/null | grep -c '\.png$') >= 30 )) && grep -q '"pictures"' "$group/Widget/state.json" 2>/dev/null; then
+      return
+    fi
+    sleep 1
+  done
+  echo "widget pictures not ready after 3 minutes"
+}
+for mode in light dark; do
+  xcrun simctl ui "$UDID" appearance "$mode"
+  launch "widget-$mode" -hp3dRoute widget -3d.appearance "$mode"
+  widget_ready
+  sleep 3;   shot "70-$mode-widget-day"
+  launch "widget-looks-$mode" -hp3dRoute widget:looks -3d.appearance "$mode"
+  sleep 3;   shot "71-$mode-widget-looks"
+done
 
 xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1
 wait   # the last launch's console
