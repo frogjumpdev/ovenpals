@@ -18,33 +18,24 @@ import WebKit
 final class PetSnapper {
     static let shared = PetSnapper()
 
-    /// The pose of a still: as it stands, ^^ eyes, or 骄傲挺胸; the home screen widget's looks
-    /// (`WidgetLook`) are expressions at their key pose, named as in pet.html.
+    /// The pose of a still: as it stands, ^^ eyes, or 骄傲挺胸.
     enum Pose: String {
         case neutral, happy, proud
-        case wakeup, lookaround, daydream, hum, stretch, yawn, moon, sleep, hop, starry, puff, tired, doze, holiday, tilt
     }
 
     struct Key: Hashable {
         let pet: String
         let decor: [String]
         let pose: Pose
-        /// Drawn with the night palette (the effects' colours: Zzz, the cloud, notes).
-        let dark: Bool
-        /// For the home screen widget (`WidgetFeed`): taken even when the pet wears nothing, handed
-        /// over full size and neither kept in memory nor in the cache here.
-        let widget: Bool
 
-        init(pet: String, decor: [String], pose: Pose, dark: Bool = false, widget: Bool = false) {
+        init(pet: String, decor: [String], pose: Pose) {
             self.pet = pet
             self.decor = decor.sorted()
             self.pose = pose
-            self.dark = dark
-            self.widget = widget
         }
 
         /// "toast-bandana+cowboy-proud"
-        var file: String { "\(pet)-\(decor.joined(separator: "+"))-\(pose.rawValue)\(dark ? "-dark" : "")" }
+        var file: String { "\(pet)-\(decor.joined(separator: "+"))-\(pose.rawValue)" }
     }
 
     /// Where the pet's 100 × 100 box sits in the picture (fractions of its side): room above for
@@ -81,7 +72,6 @@ final class PetSnapper {
     /// The picture if it was already taken (in memory or on disk); nil = use the bundled still.
     func image(for key: Key) -> UIImage? {
         _ = version
-        guard !key.widget else { return nil }
         if let image = memory[key] { return image }
         guard let image = UIImage(contentsOfFile: Self.url(for: key).path) else { return nil }
         memory[key] = image
@@ -92,7 +82,7 @@ final class PetSnapper {
     @discardableResult
     func picture(for key: Key) async -> UIImage? {
         if let image = image(for: key) { return image }
-        guard !failed, !key.decor.isEmpty || key.widget else { return nil }
+        guard !failed, !key.decor.isEmpty else { return nil }
         return await withCheckedContinuation { continuation in
             waiting[key, default: []].append(continuation)
             if !queue.contains(key) { queue.append(key) }
@@ -116,7 +106,7 @@ final class PetSnapper {
         while !queue.isEmpty {
             let key = queue.removeFirst()
             let image = failed ? nil : await shoot(key)
-            if let image, !key.widget {
+            if let image {
                 memory[key] = image
                 version += 1
             }
@@ -147,7 +137,7 @@ final class PetSnapper {
             return nil
         }
         let image = UIImage(cgImage: matte)
-        if !key.widget { save(image, for: key) }
+        save(image, for: key)
         PetStage.shared.log("snapper: took \(key.file) (\(result.note))")
         return image
     }
@@ -298,13 +288,13 @@ final class PetSnapper {
 
     /// Keeps the new picture and drops this pet's older ones in the same pose (an older outfit).
     private func save(_ image: UIImage, for key: Key) {
-        let prefix = key.pet + "-", suffix = "-" + key.pose.rawValue + (key.dark ? "-dark" : "") + ".png", keep = key.file + ".png"
+        let prefix = key.pet + "-", suffix = "-" + key.pose.rawValue + ".png", keep = key.file + ".png"
         if let names = try? FileManager.default.contentsOfDirectory(atPath: Self.folder.path) {
             for name in names where name.hasPrefix(prefix) && name.hasSuffix(suffix) && name != keep {
                 try? FileManager.default.removeItem(at: Self.folder.appendingPathComponent(name))
             }
         }
-        memory = memory.filter { $0.key.pet != key.pet || $0.key.pose != key.pose || $0.key.dark != key.dark || $0.key == key }
+        memory = memory.filter { $0.key.pet != key.pet || $0.key.pose != key.pose || $0.key == key }
         try? image.pngData()?.write(to: Self.url(for: key), options: .atomic)
     }
 
@@ -368,7 +358,7 @@ final class PetSnapper {
 
     /// What the hidden page draws for `key`.
     private static func shot(_ key: Key) -> PetShot {
-        PetShot(pet: key.pet, decor: key.decor, still: key.pose.rawValue, dark: key.dark,
+        PetShot(pet: key.pet, decor: key.decor, still: key.pose.rawValue,
                 box: PetStageConfig.Box(x: box.x, y: box.y, size: box.size))
     }
 }
@@ -381,7 +371,7 @@ private struct PetShot: Encodable {
     var interactive = false
     var shadow = false
     var rug = false
-    var dark: Bool
+    var dark = false
     let box: PetStageConfig.Box
 }
 

@@ -25,8 +25,6 @@ targets:
           - "PetWeb/**"
           - "tools/**"
           - "README.md"
-      # the widget's view and its files in the App Group, also for the app's debug gallery
-      - path: HealthPet3DWidget/Shared
     configFiles:
       Debug: Config/Base.xcconfig
       Release: Config/Base.xcconfig
@@ -36,8 +34,6 @@ targets:
         product: Supabase
       - sdk: HealthKit.framework
       - sdk: WebKit.framework
-      - sdk: WidgetKit.framework
-      - target: OvenpalsWidget
     info:
       path: HealthPet3D/Resources/Info.plist
       properties:
@@ -79,40 +75,6 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # Set your Apple team id here (or in Xcode) to run on a device.
-        DEVELOPMENT_TEAM: ""
-
-  # The home screen widget (PRD §10.3; design v3 「宠物的独处时光」, decided 2026-11-15): the main pet
-  # on its own through the day. It reads what the app leaves in the App Group (WidgetFeed).
-  OvenpalsWidget:
-    type: app-extension
-    platform: iOS
-    sources:
-      - path: HealthPet3DWidget
-    dependencies:
-      - package: PetCore
-      - sdk: WidgetKit.framework
-      - sdk: SwiftUI.framework
-    info:
-      path: HealthPet3DWidget/Info.plist
-      properties:
-        CFBundleDisplayName: Ovenpals
-        CFBundleShortVersionString: "0.3.0"
-        CFBundleVersion: "1"
-        NSExtension:
-          NSExtensionPointIdentifier: com.apple.widgetkit-extension
-    entitlements:
-      path: HealthPet3DWidget/OvenpalsWidget.entitlements
-      properties:
-        # the same App Group as the app (needs the paid developer account on a device, see README)
-        com.apple.security.application-groups:
-          - group.com.ovenpals.app
-    settings:
-      base:
-        # decided 2026-11-10
-        PRODUCT_BUNDLE_IDENTIFIER: com.ovenpals.app.widget
-        MARKETING_VERSION: "0.3.0"
-        SWIFT_VERSION: "5.10"
-        TARGETED_DEVICE_FAMILY: "1"
         DEVELOPMENT_TEAM: ""
 
 schemes:
