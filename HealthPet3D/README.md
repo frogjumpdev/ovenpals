@@ -20,7 +20,7 @@ xcodebuild -project HealthPet.xcodeproj -scheme HealthPet3D \
 ```
 
 模拟器截图（不开 Simulator.app，结束时自动关掉模拟器）：上面的命令加 `-derivedDataPath build/dd` 构建，然后
-`HealthPet3D/tools/sim-shots.sh <模拟器 UDID> <输出目录>`。每次启动的日志在输出目录的 `console-*.log`，
+`HealthPet3D/tools/sim-shots.sh <模拟器 UDID> <输出目录>`（最后加 `all whoop` 拍 Whoop 用户看到的一整套，多出第 9 组：红灯日和 Whoop 的三只宠物）。每次启动的日志在输出目录的 `console-*.log`，
 `[pet]` 开头的行是宠物网页的加载用时和报错。
 
 调试开关（只在 Debug 构建里有效，加在启动参数里，截图脚本就是这么用的）：
@@ -35,6 +35,7 @@ xcodebuild -project HealthPet.xcodeproj -scheme HealthPet3D \
 | `-hp3dRegrow YES` | 今天吃过的食物长回来 |
 | `-hp3dBookAll YES` | 打开 Today 页 1.5 秒后吃掉今天的食物（看入账后的标签） |
 | `-hp3dRoute today\|pets\|memories\|settings\|share\|pet:toast…` | 直接打开某一页 |
+| `-hp3dDemo whoop\|whoop-red` | Demo 数据换成 Whoop 用户的（恢复分、strain、睡眠表现，Settings 里 Whoop 显示已连）；whoop-red = 今天是红灯日、在好好休息 |
 
 ## 结构
 
