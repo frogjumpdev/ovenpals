@@ -19,6 +19,9 @@ public struct LedgerEntry: Sendable, Equatable, Identifiable {
         case firstTwentyKSteps
         /// 30 / 100 / 365 days since adoption.
         case daysTogether(Int)
+        /// A place of the wardrobe collected (all `Int` of its decorations), or every decoration
+        /// when the place is nil (PRD v0.5 §5.4; what each turn brought is not kept).
+        case collected(DecorSlot?, Int)
     }
 
     public var kind: Kind
@@ -33,7 +36,7 @@ public struct LedgerEntry: Sendable, Equatable, Identifiable {
 }
 
 /// Builds the ledger from what is kept forever: the activity log, the 自律周 week starts,
-/// the adoption day and the saved memories. Nothing is stored twice.
+/// the adoption day, the saved memories and the wardrobe's completions. Nothing is stored twice.
 public enum Ledger {
     public static let levelMilestones = [10, 20]
     public static let nightMilestones = [30, 100]
@@ -45,8 +48,10 @@ public enum Ledger {
     ///   - log: every day's activities (with two-day streaks already added).
     ///   - disciplinedWeeks: starts of the finished weeks that counted (they also double experience).
     ///   - currentWeekDone: this week already counts; its line is dated `today`.
+    ///   - collected: the wardrobe's places and whole set collected (`DressUp.diaryCompletions`).
     public static func entries(log: [Date: Set<Activity>], disciplinedWeeks: Set<Date>, currentWeekDone: Bool,
                                adoptedOn: Date, today: Date, memories: [MemoryEvent],
+                               collected: [(slot: DecorSlot?, count: Int, at: Date)] = [],
                                tracker: DisciplineTracker) -> [LedgerEntry] {
         let calendar = tracker.calendar
         let rules = tracker.rules
@@ -111,6 +116,11 @@ public enum Ledger {
             }
         }
 
+        // the wardrobe: at most one line per place and one for everything, on the day it happened
+        for done in collected.reversed() {
+            result.append(LedgerEntry(kind: .collected(done.slot, done.count), day: calendar.startOfDay(for: done.at)))
+        }
+
         // newest first; on the same day the bigger moments come first
         return result.enumerated().sorted { a, b in
             if a.element.day != b.element.day { return a.element.day > b.element.day }
@@ -127,7 +137,8 @@ public enum Ledger {
         case .level: 3
         case .unlocked: 4
         case .onTimeNights, .workouts: 5
-        case .firstTwentyKSteps: 6
+        case .collected(let slot, _): slot == nil ? 6 : 7
+        case .firstTwentyKSteps: 8
         }
     }
 }

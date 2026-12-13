@@ -1,12 +1,13 @@
 #!/bin/bash
 # Screenshots of Ovenpals (the HealthPet3D target) on the iPhone 18 Pro simulator, without opening Simulator.app.
-# Usage: HealthPet3D/tools/sim-shots.sh <simulator udid> <output folder> [all|extra|bubble] [watch|whoop]
+# Usage: HealthPet3D/tools/sim-shots.sh <simulator udid> <output folder> [all|extra|bubble|diary] [watch|whoop]
 #   whoop = every launch shows a Whoop wearer's demo data (-hp3dDemo whoop: the recovery bar, the strain
 #           bubble, the three Whoop pets, Whoop linked in Settings), plus part 9 (a red day taken easy and
 #           the Whoop pets' pages). watch (the default) = the Apple Watch demo data, as before.
 #   extra = only parts 4 to 8 (first-open steps, share cards, page ends, Toast's page, the tour,
 #           the tap-to-explain notes, PRD v0.3, Dress up, the bubble and Settings redesign)
 #   bubble = only part 8 (the pet's bubble, the pop-up cards, Settings, the time wheels, sheets)
+#   diary = only the Diary with the wardrobe collected (also taken in part 4)
 # Needs a Debug build in build/dd (see HealthPet3D/README.md). Shuts the simulator down at the end.
 # Each launch writes its own console-<name>.log; lines starting with [pet] say how long the
 # living pet took to load (ready / drawn) and show any page error.
@@ -86,6 +87,20 @@ settle
 xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
 xcrun simctl uninstall "$UDID" "$BUNDLE" >/dev/null 2>&1   # fresh install: the pet wakes up, today is celebrated
 xcrun simctl install "$UDID" "$APP_PATH"
+
+# The Diary with every place of the wardrobe collected and then all of it (-hp3dDressUp all:
+# a few days apart), light and dark
+diary_shots() {
+  local mode
+  for mode in light dark; do
+    xcrun simctl ui "$UDID" appearance "$mode"
+    launch "memories-collected-$mode" -hp3dRoute memories -hp3dDressUp all -3d.appearance "$mode"
+    sleep 1.5; shot "page-$mode-memories-collected"
+  done
+}
+if [[ "$ONLY" == diary ]]; then
+diary_shots
+else
 
 if [[ "$ONLY" == all ]]; then
 # 0. The first open (fresh install): hello (its other steps are in part 4)
@@ -183,6 +198,7 @@ for mode in light dark; do
   launch "today-booked-$mode" -hp3dRoute today -hp3dBookAll YES -3d.appearance "$mode"
   sleep 4; shot "page-$mode-today-booked"
 done
+diary_shots
 
 # 5. Home v3.4 guidance, light: the tour as it starts by itself after the first open, each of its
 # steps, and the notes a tap opens (Asleep, Rest, This week, one day of the calendar row)
@@ -338,6 +354,7 @@ if [[ "$WEARER" == whoop ]]; then
   launch whoop-pets-end -hp3dRoute pets -hp3dScrollEnd YES -3d.appearance light
   sleep 3;   shot 65-light-pets-end
 fi
+fi   # not only the Diary
 
 xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1
 wait   # the last launch's console

@@ -343,8 +343,8 @@ extension DressUp {
 
     // MARK: - The Diary
 
-    /// What the Diary keeps from the wardrobe (suggested in the PRD, not decided): a place
-    /// complete, or everything, never each item. Oldest first; `slot` nil is everything.
+    /// What the Diary keeps from the wardrobe (decided 2026-12-13): a place complete, or
+    /// everything, never each item; at most six lines. Oldest first; `slot` nil is everything.
     public var diaryCompletions: [(slot: DecorSlot?, count: Int, at: Date)] {
         completions.compactMap { key, at -> (slot: DecorSlot?, count: Int, at: Date)? in
             let parts = key.split(separator: ":")

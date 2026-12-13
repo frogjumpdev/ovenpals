@@ -151,6 +151,23 @@ final class PRDv02Tests: XCTestCase {
         XCTAssertEqual(entries.map(\.kind), [.firstTwentyKSteps])
     }
 
+    func testLedgerKeepsTheWardrobesCompletionsOnTheirDays() {
+        // eyes on day 2, then the last place and everything at the same moment on day 4
+        let collected: [(slot: DecorSlot?, count: Int, at: Date)] = [
+            (.eyes, 16, day(2).addingTimeInterval(9 * 3600)),
+            (.head, 21, day(4).addingTimeInterval(20 * 3600)),
+            (nil, 82, day(4).addingTimeInterval(20 * 3600)),
+        ]
+        let memory = MemoryEvent(kind: .firstTwentyKSteps, day: day(4), title: "Our first 20k-step day")
+        let entries = Ledger.entries(log: [:], disciplinedWeeks: [], currentWeekDone: false,
+                                     adoptedOn: day(0), today: day(5), memories: [memory],
+                                     collected: collected, tracker: tracker)
+        XCTAssertEqual(entries.map(\.kind), [.collected(nil, 82), .collected(.head, 21), .firstTwentyKSteps, .collected(.eyes, 16)],
+                       "newest first; on one day everything, then the place, then the rest")
+        XCTAssertEqual(entries.first { $0.kind == .collected(.eyes, 16) }?.day, day(2), "dated by its day")
+        XCTAssertEqual(Set(entries.map(\.id)).count, entries.count)
+    }
+
     // MARK: - Share identity
 
     private func progress(_ pairs: [(Activity, Int)]) -> [Activity: ActivityProgress] {
