@@ -252,6 +252,15 @@ final class DressUpStore {
             d.earn(.night, on: day(0), at: earlier(9))
             d.earnWish(week: day(14), at: earlier(20000))
         }
+        // the places it has whole, as if collected a few days apart (the Diary shows them), the
+        // biggest last, with everything
+        let whole = DecorSlot.allCases.filter { s in Decor.of(s).allSatisfy { d.owned.contains($0.id) } }
+            .sorted { Decor.of($0).count < Decor.of($1).count }
+        for (n, s) in whole.enumerated() {
+            let at = cal.date(byAdding: .day, value: -(2 + 4 * (whole.count - 1 - n)), to: now) ?? now
+            d.completions["\(s.rawValue):\(Decor.of(s).count)"] = at
+            if d.allCollected, n == whole.count - 1 { d.completions["all:\(Decor.all.count)"] = at }
+        }
         if name != "gift" {
             let have = Set(d.owned)
             let looks = ["toast": ["cowboy", "bandana"], "chili": ["sunglasses"], "coffee": ["tophat", "bowtie"], "pudding": ["halo"]]

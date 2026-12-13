@@ -2,10 +2,11 @@ import SwiftUI
 import PetCore
 
 /// Memories = the achievement ledger (PRD v0.2): every 自律周 and month, every pet that joined,
-/// Lv 10 / 20, 30 / 100 on-time nights, 100 workouts, the first 20k-step day and the days
-/// together, newest first. On top: how many days you have been together. Below the achievements,
-/// every food bubble that was eaten (点击 = 入账, §4.4): what it was, which pet got it, and
-/// 「Collected for you」 when 04:00 booked it.
+/// Lv 10 / 20, 30 / 100 on-time nights, 100 workouts, the first 20k-step day, the days
+/// together, and each place of the wardrobe collected and then all of it (PRD v0.5 §5.4), newest
+/// first. On top: how many days you have been together. Below the achievements, every food bubble
+/// that was eaten (点击 = 入账, §4.4): what it was, which pet got it, and 「Collected for you」 when
+/// 04:00 booked it.
 struct MemoriesScreen: View {
     @Environment(AppModel.self) private var model
 
@@ -87,6 +88,8 @@ struct LedgerRow: View {
         case .workouts(let n): "\(n) workouts"
         case .firstTwentyKSteps: "First 20k-step day"
         case .daysTogether(let n): "\(n) days together"
+        case .collected(let slot?, let n): "All \(n) \(slot == .eyes ? "eye" : slot.rawValue) items"
+        case .collected(nil, let n): "All \(n) decorations"
         }
     }
 
@@ -94,6 +97,14 @@ struct LedgerRow: View {
     private var badge: some View {
         if let pet {
             PetPicture(pet: pet, happy: true)
+        } else if case .collected(let slot, _) = entry.kind {
+            // the place's capsule colour, or the coin's for everything; the same dark ink on both,
+            // day and night, like the capsules in the machine
+            Image(systemName: slot == nil ? "sparkles" : "hanger")
+                .font(.system(size: 16, weight: .bold))
+                .foregroundStyle(Color(UIColor(hex: 0x2D392A)))
+                .frame(width: 40, height: 40)
+                .background(Circle().fill(slot.map(Wardrobe.color) ?? Wardrobe.coin))
         } else {
             let look = icon
             Image(systemName: look.name)
@@ -113,6 +124,7 @@ struct LedgerRow: View {
         case .workouts, .firstTwentyKSteps: ("figure.run", Jade.accent, Jade.onAccent)
         case .daysTogether: ("heart.fill", Jade.fill, Jade.ink)
         case .unlocked, .level: ("pawprint.fill", Jade.fill, Jade.ink)
+        case .collected: ("sparkles", Wardrobe.coin, Jade.onSleep)
         }
     }
 }

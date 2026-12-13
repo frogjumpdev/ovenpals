@@ -56,7 +56,8 @@ extension AppModel {
     var ledger: [LedgerEntry] {
         Ledger.entries(log: activityLog, disciplinedWeeks: disciplinedWeekStarts,
                        currentWeekDone: week?.isDisciplined ?? false, adoptedOn: store.adoptedOn,
-                       today: Date(), memories: memories, tracker: discipline)
+                       today: Date(), memories: memories, collected: dressUp.state.diaryCompletions,
+                       tracker: discipline)
     }
 
     // MARK: - Leave day

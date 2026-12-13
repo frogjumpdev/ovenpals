@@ -86,7 +86,8 @@ PRD：「健康宠物 3D 方案 · PRD v0.2」（Claude Doc）。设计稿：项
 - **请假日**：Today 的 Sleep 卡上可以把昨晚标成请假（每周 1 次，算一个准时夜，再点一下取消）。
 - **睡眠目标**：半小时档位（20:00–02:00），周末（周五、周六晚）可以单独设；设置会保存。
 - **Pets** 只平铺已解锁的（面包人第一，其余按等级），没遇见的收进一个「+N」入口；没连 Whoop 不显示补给小队。
-- **Memories = 成就账本**（`PetCore/Ledger.swift`）：每个自律周、月度成就、每次解锁、Lv 10 / 20、30 / 100 个准时夜、100 次运动、第一个 2 万步日、在一起 30 / 100 / 365 天。
+- **Memories = 成就账本**（`PetCore/Ledger.swift`）：每个自律周、月度成就、每次解锁、Lv 10 / 20、30 / 100 个准时夜、100 次运动、第一个 2 万步日、在一起 30 / 100 / 365 天；
+  2026-12-13 起加上装饰的集齐记录（见 Dress up 一节的 Diary）。
 - **分享卡 v2**：印章 + 身份标题（如 Early-to-bed Runner，`PetCore/ShareIdentity.swift`）+ 一行人话 + 三只宠物（主宠居中骄傲挺胸、都带 Lv）
   + 累计自律周数做最大的数字 + 名字 · 日期 · HealthPet。达成自律周时，主页庆祝完自动弹出这张卡（Share / Not now）。
 - **首次打开**：连 Apple Health → 「Your last 30 days」展示过去 30 天已经解锁的宠物和等级 → 选目标入睡时间 → 主页。
@@ -231,11 +232,13 @@ PRD v0.3 §10.3「已定、还没做」分四批做，这是第 1 批「只读�
   主页的台词、睡觉提问和入账小标签都放在宠物和装扮里更高的那个上面。
 - **模拟器截图用的启动参数**（只在 Debug）：`-hp3dDressUp ready|short|many|wish|last|all|gift`（预置装扮数据，都是 23 件和设计稿的穿法：
   ready = 存了 2 枚、今天的 3 枚进场时飞进来、留着 1 枚许愿币；short = 今天打开那 1 枚飞进来；many = 6 天没来，14 枚（3 枚飞，其余一摞 +11 more）；
-  wish = 自律周的许愿币到了；last = 只差一件、3 枚；all = 全齐；gift = 第一次进 Dress up 的新用户）、`-hp3dRoute dress:toast`、
+  wish = 自律周的许愿币到了；last = 只差一件、3 枚；all = 全齐；gift = 第一次进 Dress up 的新用户；last 和 all 里已经齐的位置隔几天各记一次集齐，
+  all 最后一个位置那天也记全部集齐，Diary 里看得到）、`-hp3dRoute dress:toast`、
   `-hp3dDressSlot eyes`、`-hp3dDressNote dress|locked`、`-hp3dDressWish <装饰 id>`（用许愿币换这件）加 `-hp3dDressTwist YES`（胶囊自己拧开）、
   `-hp3dDressMachine YES`（进场动画完了打开扭蛋机）、`-hp3dMachineAuto YES`（扭蛋机里硬币投完自己转旋钮、挑中间那颗、自己拧开）。
   预置数据也写进 iCloud 键值存储：模拟器的 iCloud 值卸载重装也还在，不写的话启动时一合并又回到上次的衣柜。
-  `tools/sim-shots.sh` 每次启动都带 `-hp3dDressUp ready`，第 7 组是 Dress up。
+  `tools/sim-shots.sh` 每次启动都带 `-hp3dDressUp ready`，第 7 组是 Dress up；第 4 组最后拍带集齐记录的 Diary（`-hp3dDressUp all`），
+  只拍这两张用 `… diary whoop`。
 
 ### 扭蛋机（PRD v0.5 §5.4；设计稿 v6，用户 2026-11-28 认可）
 
@@ -275,7 +278,9 @@ PRD v0.3 §10.3「已定、还没做」分四批做，这是第 1 批「只读�
 - **进场和小圆点**：`visit()` 返回上次进来之后新到的硬币（按到账顺序，带来源）和许愿币，然后记下这次进来的时间；
   `dressUpDot` 是「有新硬币而且够转，或者许愿币到了，或者第一次的礼物还没拿」，全部抽齐不亮。`spinsLeft` 是 Spin again 旁边的次数。
 - **Diary**：`completions` 记下集齐一个位置（`head:21`）和全部集齐（`all:82`）的时间，带当时的件数，以后加了装饰还能再记一次。
-  Diary 页面还没接。
+  2026-12-13 起 Diary 显示它们（PRD v0.5 §5.4，用户定照里程碑那一行的样子做、不单独出稿），最多六行，和其他里程碑按日期排在一起，
+  同一天全部集齐排在位置前面：集齐一个位置写「All 21 head items」（eyes 写成 eye），全部集齐写「All 82 decorations」，下面是日期。
+  左边的圆用那个位置扭蛋的颜色、衣架图标；全部集齐用硬币的颜色、闪光图标，图标白天黑夜都是深色。每次抽到什么不记。
 
 ## 新表情（PRD §5.3、§10.3 第 17 项，2026-11-13）
 
