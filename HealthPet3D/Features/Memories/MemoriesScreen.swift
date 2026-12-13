@@ -4,8 +4,9 @@ import PetCore
 /// Memories = the achievement ledger (PRD v0.2): every 自律周 and month, every pet that joined,
 /// Lv 10 / 20, 30 / 100 on-time nights, 100 workouts, the first 20k-step day, the days
 /// together, and each place of the wardrobe collected and then all of it (PRD v0.5 §5.4), newest
-/// first. On top: how many days you have been together. Below the achievements, every food bubble that was eaten (点击 = 入账, §4.4): what it was, which pet got it, and
-/// 「Collected for you」 when 04:00 booked it.
+/// first. On top: how many days you have been together. Below the achievements, every food bubble
+/// that was eaten (点击 = 入账, §4.4): what it was, which pet got it, and 「Collected for you」 when
+/// 04:00 booked it.
 struct MemoriesScreen: View {
     @Environment(AppModel.self) private var model
 
