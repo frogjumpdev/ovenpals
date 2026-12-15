@@ -98,12 +98,12 @@ struct HomeScreen: View {
         }
         // the layout is tight: text grows with the system size, but at most two steps (PRD v0.3 §8.2)
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .background { backdrop }
         .coordinateSpace(name: HomeSpot.space)
         .onPreferenceChange(HomeSpot.Key.self) { spots = $0 }
         .overlay { FeedLayer(feeds: feeds) }
         .overlay(alignment: .topLeading) { popOverlay }
         .overlay { tourOverlay }
-        .background(Jade.canvas.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .sensoryFeedback(.impact(weight: .light), trigger: bites) { _, _ in FeelSettings.haptics }
         .sheet(isPresented: $weekCard) { WeekAchievedSheet(week: cardWeek) }
@@ -146,6 +146,22 @@ struct HomeScreen: View {
 
     /// The pet's slow condition: from the data, or the test build's override.
     private var energy: PetEnergy { home.energyOverride ?? model.energy }
+
+    /// The background (A 柔光呼吸): its light gathers on the pet and breathes with Whoop's recovery.
+    private var backdrop: some View {
+        GeometryReader { geo in
+            let origin = geo.frame(in: .named(HomeSpot.space)).origin
+            // the middle of the pet's box, about (HomeLayout: feet at 87% of the stage's height)
+            let focus = spots["scene"].map { s -> CGPoint in
+                let side = min(s.width * 0.63, s.height * 0.62)
+                return CGPoint(x: s.midX - origin.x, y: s.minY + s.height * 0.87 - side * 0.42 - origin.y)
+            }
+            let status = model.homeStatus
+            HomeBackdrop(tone: .init(recovery: status.whoop ? status.recovery : nil), focus: focus,
+                         moving: onScreen && scenePhase == .active)
+        }
+        .ignoresSafeArea()
+    }
 
     // MARK: - Top: the days together (opens Diary) and more
 
