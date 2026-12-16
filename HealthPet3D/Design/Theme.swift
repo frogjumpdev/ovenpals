@@ -37,6 +37,9 @@ enum Jade {
     static let onPrimary = dynamic(0xD9D387, 0x1D231B)
     /// Text on `accent` (the today circle, check badges).
     static let onAccent = dynamic(0xF8F6F3, 0x121611)
+    /// The hairline round a food bubble at night: on home's night sky (and the light behind the pet)
+    /// the card colour alone melts into the background. By day the bubble needs none.
+    static let bubbleRing = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 1, alpha: 0.14) : .clear })
     static let shadow = Color.black
     /// The app's own switch when off: the grey fill by day, a lighter grey at night so the track
     /// still shows on the night card.
