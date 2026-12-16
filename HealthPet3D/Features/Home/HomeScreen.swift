@@ -160,10 +160,13 @@ struct HomeScreen: View {
             let status = model.homeStatus
             HomeBackdrop(tone: .init(recovery: status.whoop ? status.recovery : nil),
                          sky: DaySky(at: skyTime, schedule: model.sleepSchedule), focus: focus,
-                         moving: onScreen && scenePhase == .active)
+                         moving: moving)
         }
         .ignoresSafeArea()
     }
+
+    /// Home is on screen and the app in front: the background and the food bubbles drift.
+    private var moving: Bool { onScreen && scenePhase == .active }
 
     /// The moment the sky shows: now, within half a minute.
     private var skyTime: Date {
@@ -281,12 +284,12 @@ struct HomeScreen: View {
                         .zIndex(1)
                 }
 
-                ForEach(Array(bubbles.enumerated()), id: \.element.id) { index, bubble in
+                ForEach(bubbles, id: \.id) { bubble in
                     // the bubbles next to the pet's line step back while it is said
                     let hushed = line != nil && eating[bubble.id] == nil
                         && lineFrame.insetBy(dx: -35, dy: -35).contains(layout.slot(bubble.slot))
                     Button { harvest(bubble, layout: layout) } label: {
-                        FoodBubbleView(bubble: bubble, phase: index, eaten: eating[bubble.id] != nil)
+                        FoodBubbleView(bubble: bubble, eaten: eating[bubble.id] != nil, moving: moving)
                     }
                     .buttonStyle(BubblePress())
                     .opacity(hushed ? 0.15 : 1)
@@ -1026,13 +1029,13 @@ struct HomeLayout {
 /// B 轻泡 (decided 2026-11-08): a 50 pt card-coloured circle with the soft v3.2 shadow, the same
 /// colour inside and out; colour only on the icon (16 pt) and the number (11 pt): jade for a
 /// workout or a 10k day, lime for the moon, grey for Whoop strain. A grey dot top right = not yet
-/// booked. At night a faint white hairline keeps its edge on the sky (2026-12-16). It floats 3.5 pt
-/// up and down every 3.4 s. Eaten: a jelly wobble, then it pops.
+/// booked. At night a faint white hairline keeps its edge on the sky (2026-12-16). Each one drifts
+/// on its own slow path (`Drift`). Eaten: a jelly wobble, then it pops.
 struct FoodBubbleView: View {
     let bubble: FoodBubble
-    let phase: Int
     var eaten = false
-    @State private var up = false
+    /// Home is on screen and the app in front; otherwise the bubbles hold still.
+    var moving = true
     /// Reduce Motion: the bubbles stand still (PRD v0.3 §8.2).
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -1052,26 +1055,12 @@ struct FoodBubbleView: View {
     }
 
     var body: some View {
-        VStack(spacing: 3) {
-            Image(systemName: bubble.icon)
-                .font(.system(size: 15, weight: .semibold))
-                .frame(height: 17)
-            Text(bubble.label)
-                .scaledFont(11, .heavy)
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-        }
-        .foregroundStyle(ink)
-        .frame(width: 50, height: 50)
-        .background(Circle().fill(Jade.card).overlay(Circle().strokeBorder(Jade.bubbleRing, lineWidth: 1)))
-        .softShadow(1.3)
-        .overlay(alignment: .topTrailing) {
-            Circle()
-                .fill(Jade.ink3)
-                .frame(width: 8, height: 8)
-                .overlay(Circle().stroke(Jade.card, lineWidth: 2))
-                .offset(x: -2, y: 2)
+        let still = reduceMotion || !moving
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: still)) { context in
+            let drift = still ? Drift() : Drift(t: context.date.timeIntervalSinceReferenceDate, slot: bubble.slot)
+            face
+                .rotationEffect(.degrees(drift.tilt))
+                .offset(x: drift.x, y: drift.y)
         }
         .keyframeAnimator(initialValue: Pop(), trigger: eaten) { view, pop in
             view.scaleEffect(x: pop.sx * pop.scale, y: pop.sy * pop.scale).opacity(pop.opacity)
@@ -1099,14 +1088,59 @@ struct FoodBubbleView: View {
                 LinearKeyframe(0, duration: 0.3)
             }
         }
-        .offset(y: reduceMotion ? 0 : up ? -3.5 : 3.5)
-        .onAppear {
-            guard !reduceMotion else { return }
-            withAnimation(.easeInOut(duration: 1.7).repeatForever(autoreverses: true).delay(Double(phase) * 0.45)) {
-                up = true
-            }
-        }
         .contentShape(Circle())
+    }
+
+    private var face: some View {
+        VStack(spacing: 3) {
+            Image(systemName: bubble.icon)
+                .font(.system(size: 15, weight: .semibold))
+                .frame(height: 17)
+            Text(bubble.label)
+                .scaledFont(11, .heavy)
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+        .foregroundStyle(ink)
+        .frame(width: 50, height: 50)
+        .background(Circle().fill(Jade.card).overlay(Circle().strokeBorder(Jade.bubbleRing, lineWidth: 1)))
+        .softShadow(1.3)
+        .overlay(alignment: .topTrailing) {
+            Circle()
+                .fill(Jade.ink3)
+                .frame(width: 8, height: 8)
+                .overlay(Circle().stroke(Jade.card, lineWidth: 2))
+                .offset(x: -2, y: 2)
+        }
+    }
+
+    /// 各自漂 (decided 2026-12-16; it was all of them bobbing 3.5 pt every 3.4 s, like a row doing
+    /// drills): each bubble drifts up and down (±3 pt), side to side (±2 pt) and leans a little
+    /// (±2°), each wave at its own slow pace and each bubble with its own, so no two are ever in
+    /// step and the path never quite repeats. Keyed by slot, so a bubble keeps its path when another
+    /// one is eaten.
+    private struct Drift {
+        var x: CGFloat = 0
+        var y: CGFloat = 0
+        var tilt: Double = 0
+
+        // seconds per wave, by slot (the corners, then the top)
+        private static let rise: [Double] = [6.1, 4.7, 5.8, 6.6, 5.3]
+        private static let sway: [Double] = [8.3, 6.9, 7.9, 9.1, 7.4]
+        private static let lean: [Double] = [11.3, 8.9, 10.6, 12.1, 9.7]
+
+        init() {}
+
+        /// `t`: seconds on the reference clock.
+        init(t: TimeInterval, slot: Int) {
+            let i = min(max(slot, 0), Self.rise.count - 1)
+            let start = Double(i) * 0.37
+            func wave(_ period: Double, _ from: Double) -> Double { sin(2 * .pi * (t / period + from)) }
+            y = 3 * wave(Self.rise[i], start)
+            x = 2 * wave(Self.sway[i], start * 1.7)
+            tilt = 2 * wave(Self.lean[i], start * 2.3)
+        }
     }
 }
 
