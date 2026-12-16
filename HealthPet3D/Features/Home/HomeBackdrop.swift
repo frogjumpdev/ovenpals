@@ -137,9 +137,10 @@ struct HomeBackdrop: View {
 
     private func palette(dark: Bool) -> Palette {
         switch tone {
-        case .lively: Palette(glow: .hex(dark ? 0x283622 : 0xF7FBE9), breath: 8.6, glowMax: 1)
-        case .normal: Palette(glow: .hex(dark ? 0x2A3624 : 0xFFFCF2), breath: 10, glowMax: 1)
-        case .low: Palette(glow: .hex(dark ? 0x28241F : 0xFBF2E7), breath: 13, glowMax: 0.8)
+        // at night the three are told apart by hue: jade, olive, brown
+        case .lively: Palette(glow: .hex(dark ? 0x223A26 : 0xF3FBE6), breath: 8.6, glowMax: 1)
+        case .normal: Palette(glow: .hex(dark ? 0x303323 : 0xFFFCF2), breath: 10, glowMax: 1)
+        case .low: Palette(glow: .hex(dark ? 0x30281F : 0xFBF0E4), breath: 13, glowMax: 0.8)
         }
     }
 }
