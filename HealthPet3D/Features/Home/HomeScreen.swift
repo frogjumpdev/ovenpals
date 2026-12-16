@@ -147,7 +147,8 @@ struct HomeScreen: View {
     /// The pet's slow condition: from the data, or the test build's override.
     private var energy: PetEnergy { home.energyOverride ?? model.energy }
 
-    /// The background (A 柔光呼吸): its light gathers on the pet and breathes with Whoop's recovery.
+    /// The background (柔光呼吸 + 一天的天色): the sky follows the user's day, and its light gathers
+    /// on the pet and breathes with Whoop's recovery.
     private var backdrop: some View {
         GeometryReader { geo in
             let origin = geo.frame(in: .named(HomeSpot.space)).origin
@@ -157,10 +158,21 @@ struct HomeScreen: View {
                 return CGPoint(x: s.midX - origin.x, y: s.minY + s.height * 0.87 - side * 0.42 - origin.y)
             }
             let status = model.homeStatus
-            HomeBackdrop(tone: .init(recovery: status.whoop ? status.recovery : nil), focus: focus,
+            HomeBackdrop(tone: .init(recovery: status.whoop ? status.recovery : nil),
+                         sky: DaySky(at: skyTime, schedule: model.sleepSchedule), focus: focus,
                          moving: onScreen && scenePhase == .active)
         }
         .ignoresSafeArea()
+    }
+
+    /// The moment the sky shows: now, within half a minute.
+    private var skyTime: Date {
+        #if DEBUG
+        // simulator: -hp3dSkyHour 21.5 shows the sky at 21:30 (the pet keeps the real time)
+        let hour = UserDefaults.standard.double(forKey: "hp3dSkyHour")
+        if hour > 0 { return Calendar.current.startOfDay(for: clock).addingTimeInterval(hour * 3600) }
+        #endif
+        return clock
     }
 
     // MARK: - Top: the days together (opens Diary) and more

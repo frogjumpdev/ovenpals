@@ -20,7 +20,7 @@ xcodebuild -project HealthPet.xcodeproj -scheme HealthPet3D \
 ```
 
 模拟器截图（不开 Simulator.app，结束时自动关掉模拟器）：上面的命令加 `-derivedDataPath build/dd` 构建，然后
-`HealthPet3D/tools/sim-shots.sh <模拟器 UDID> <输出目录>`（最后加 `all whoop` 拍 Whoop 用户看到的一整套，多出第 9 组：红灯日和 Whoop 的三只宠物）。每次启动的日志在输出目录的 `console-*.log`，
+`HealthPet3D/tools/sim-shots.sh <模拟器 UDID> <输出目录>`（最后加 `all whoop` 拍 Whoop 用户看到的一整套，多出第 9 组：红灯日和 Whoop 的三只宠物）。只拍主页背景的早中晚（浅色、深色，加红灯日和 Apple Watch 用户各一张）用 `sky whoop`。每次启动的日志在输出目录的 `console-*.log`，
 `[pet]` 开头的行是宠物网页的加载用时和报错。
 
 调试开关（只在 Debug 构建里有效，加在启动参数里，截图脚本就是这么用的）：
@@ -36,6 +36,7 @@ xcodebuild -project HealthPet.xcodeproj -scheme HealthPet3D \
 | `-hp3dBookAll YES` | 打开 Today 页 1.5 秒后吃掉今天的食物（看入账后的标签） |
 | `-hp3dRoute today\|pets\|memories\|settings\|share\|pet:toast…` | 直接打开某一页 |
 | `-hp3dDemo whoop\|whoop-red` | Demo 数据换成 Whoop 用户的（恢复分、strain、睡眠表现，Settings 里 Whoop 显示已连）；whoop-red = 今天是红灯日、在好好休息 |
+| `-hp3dSkyHour 21.5` | 主页背景的天色按 21:30 画（宠物和数据还按真实时间） |
 
 ## 结构
 
@@ -469,6 +470,13 @@ App 优先照顾 WHOOP 用户。之后又按这个原则改了两处（2026-11-2
   「days together」是同一个数（从第一次打开 App 那天算，第一天是 Day 1），名字跟着当前主宠。整块点一下打开 Diary。
   名字很长或字号放大时整行一起缩小，不截断。数字不用等宽（等宽时「12」中间空一大块），Diary 顶上的大数字也一样改了。
   四种排法的对比图在项目文件 design/days-together-options.png（选的 A）。
+
+- 主页背景（2026-12-15 定：柔光呼吸 + 一天的天色，`Features/Home/HomeBackdrop.swift`）：纯色换成一片很淡的天，
+  跟着自己的起床、入睡目标走（周末用周末的）：起床后晨光、白天带雾的山玉色、下午偏暖、睡前两小时暮色、过了入睡时间夜色，
+  深色模式夜里有十几颗星；太阳和月亮只是顶上一团很淡的光，不画出来。两条雾 48 秒、63 秒飘一趟。宠物身后一团柔光按静息呼吸
+  胀缩（5 秒吸、5 秒呼），颜色和快慢跟 Whoop 恢复的三档：绿（67% 起）清新、稍快；黄或没有恢复分是暖白；红（34% 以下）更暖、
+  更淡、更慢，不出现红色。天的下半截一直是原来的纯色，白天天顶也不比纯色暗，灰字对比度保持 4.5 以上。只有主页换了，其他页还是纯色。
+  系统开了减弱动态、离开主页或 App 进后台时不飘不呼吸，天色照样跟时间走。方向页（三个方向的对比）在项目文件 design/home-bg/。
 
 ## 还没做
 

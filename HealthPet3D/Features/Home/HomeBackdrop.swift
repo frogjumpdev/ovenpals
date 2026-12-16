@@ -1,16 +1,22 @@
 import SwiftUI
 
-/// Home's background, A 柔光呼吸 (proposed 2026-12-15): the plain canvas, two very faint washes
-/// of jade and lemon at the corners that drift there and back over half a minute, and a soft
-/// light behind the pet that swells and settles at a resting breath (in 5 s, out 5 s).
+/// Home's background (decided 2026-12-15: A 柔光呼吸 and B 一天的天色 together). Two things move,
+/// each with its own meaning:
 ///
-/// The light's colour and pace follow Whoop's recovery today, in Whoop's own zones: fresher and a
-/// little quicker in the green, warm white in the yellow, warmer, paler and slower in the red; never
-/// red itself. No recovery (not scored yet, or not a Whoop user) is the yellow's warm white.
+/// - The sky follows the user's own day (`DaySky`): morning light after the wake-up target, a misty
+///   jade by day, a warm afternoon, dusk in the two hours before the bedtime target, then night (with
+///   a few stars in dark mode). The sun and moon are only a faint light crossing the top, never
+///   drawn, so they don't clash with the pet's own sun and moon. Two bands of mist drift across.
+/// - A soft light behind the pet swells and settles at a resting breath (in 5 s, out 5 s). Its colour
+///   and pace follow Whoop's recovery today, in Whoop's own zones: fresher and a little quicker in
+///   the green, warm white in the yellow, warmer, paler and slower in the red; never red itself.
+///   No recovery (not scored yet, or not a Whoop user) is the yellow's warm white.
 ///
-/// Only this layer changes: the pet's page is transparent, and the rows, bubbles and dock sit on
-/// top as before. Gradients and a slow clock only, no blur. With Reduce Motion, off screen or in
-/// the background it holds still, half way through a breath.
+/// The sky's lower part is always the plain canvas, so the rows and the dock sit where they did; by
+/// day its top is no darker than the canvas, so grey labels keep their contrast (PRD v0.3 §8.1).
+/// Only this layer is new: the pet's page is transparent, and everything else sits on top as before.
+/// Gradients and a slow clock, no blur. With Reduce Motion, off screen or in the background nothing
+/// drifts or breathes; the sky still turns with the time.
 struct HomeBackdrop: View {
     enum Tone: Equatable {
         case lively, normal, low
@@ -23,6 +29,7 @@ struct HomeBackdrop: View {
     }
 
     var tone: Tone
+    var sky: DaySky
     /// The middle of the pet, in this view's own points; nil = a little above the middle.
     var focus: CGPoint?
     var moving: Bool
@@ -34,8 +41,7 @@ struct HomeBackdrop: View {
         GeometryReader { geo in
             let size = geo.size
             TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !moving || reduceMotion)) { context in
-                let t = moving && !reduceMotion ? context.date.timeIntervalSinceReferenceDate : 0
-                layers(size: size, t: t)
+                layers(size: size, t: moving && !reduceMotion ? context.date.timeIntervalSinceReferenceDate : nil)
             }
         }
         .background(Jade.canvas)
@@ -43,24 +49,40 @@ struct HomeBackdrop: View {
         .accessibilityHidden(true)
     }
 
-    private func layers(size: CGSize, t: TimeInterval) -> some View {
-        let p = palette
+    /// `t`: seconds on a running clock, nil = held still.
+    private func layers(size: CGSize, t: TimeInterval?) -> some View {
+        let dark = scheme == .dark
         let w = size.width, h = size.height
-        // there and back: 0 → 1 → 0, eased at both ends
-        func wave(_ period: Double) -> Double { (1 - cos(2 * .pi * t / period)) / 2 }
-        let breath = t == 0 ? 0.5 : wave(p.breath)
-        let d1 = wave(52), d2 = wave(66)
+        // there and back: 0 → 1 → 0, eased at both ends; held still half way
+        func wave(_ period: Double, from start: Double = 0) -> Double {
+            guard let t else { return 0.5 }
+            return (1 - cos(2 * .pi * (t / period + start))) / 2
+        }
+        let colors = dark ? sky.dark : sky.light
+        let sun = dark ? sky.sunDark : sky.sunLight
+        let p = palette(dark: dark)
+        let breath = wave(p.breath)
         let centre = focus ?? CGPoint(x: w / 2, y: h * 0.47)
         let glow = w * 1.2
+        let mist = Color.white.opacity(dark ? 0.035 : 0.42)
         return ZStack(alignment: .topLeading) {
-            // jade, top left
-            wash(p.wash1, width: w * 0.9, height: h * 0.83)
-                .scaleEffect(1 + 0.1 * d1)
-                .position(x: w * 0.15 + w * 0.112 * d1, y: h * 0.12 + h * 0.08 * d1)
-            // lemon, bottom right
-            wash(p.wash2, width: w * 0.83, height: h * 0.96)
-                .scaleEffect(1 + 0.08 * d2)
-                .position(x: w * 0.88 - w * 0.096 * d2, y: h * 0.82 - h * 0.064 * d2)
+            LinearGradient(stops: [
+                .init(color: colors[0], location: 0),
+                .init(color: colors[1], location: 0.46),
+                .init(color: Jade.canvas, location: 0.78),
+            ], startPoint: .top, endPoint: .bottom)
+            // the sun or the moon: a faint light, never drawn
+            glowDisc(sun, diameter: w * 0.7)
+                .position(x: w * sky.sunAt.x, y: h * sky.sunAt.y)
+            // two bands of mist, 48 s and 63 s each way
+            band(mist, width: w * 1.8, height: h * 0.3)
+                .position(x: w * (0.5 + 0.396 * wave(96)), y: h * 0.37)
+            band(mist, width: w * 1.8, height: h * 0.3)
+                .position(x: w * (0.5 + 0.396 * wave(126, from: 0.5)), y: h * 0.73)
+            if dark, sky.stars > 0 {
+                stars(width: w, height: h * 0.55, t: t)
+                    .opacity(sky.stars)
+            }
             // the light behind the pet
             Circle()
                 .fill(RadialGradient(stops: [
@@ -77,33 +99,129 @@ struct HomeBackdrop: View {
         .clipped()
     }
 
-    private func wash(_ color: Color, width: CGFloat, height: CGFloat) -> some View {
+    private func glowDisc(_ color: Color, diameter: CGFloat) -> some View {
+        Circle()
+            .fill(RadialGradient(colors: [color, color.opacity(0)], center: .center, startRadius: 0, endRadius: diameter / 2))
+            .frame(width: diameter, height: diameter)
+    }
+
+    private func band(_ color: Color, width: CGFloat, height: CGFloat) -> some View {
         Ellipse()
             .fill(EllipticalGradient(colors: [color, color.opacity(0)], center: .center,
                                      startRadiusFraction: 0, endRadiusFraction: 0.5))
             .frame(width: width, height: height)
     }
 
+    /// Sixteen small stars over the top half, each twinkling every 4 s.
+    private func stars(width: CGFloat, height: CGFloat, t: TimeInterval?) -> some View {
+        Canvas { context, _ in
+            for i in 0..<16 {
+                let x = CGFloat((i * 37 + 11) % 97) / 100 * width
+                let y = CGFloat((i * 53 + 7) % 90) / 100 * height
+                let r = width * 0.004 * (0.6 + CGFloat(i % 3) * 0.3)
+                let twinkle = t.map { 1 - 0.75 * (1 - cos(2 * .pi * ($0 / 4 + Double(i) * 0.175))) / 2 } ?? 1
+                context.opacity = twinkle
+                context.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)),
+                             with: .color(Color(UIColor(hex: 0xE9EEF6))))
+            }
+        }
+        .frame(width: width, height: height)
+    }
+
     private struct Palette {
-        var wash1: Color, wash2: Color, glow: Color
+        var glow: Color
         /// Seconds for one breath, in and out.
         var breath: Double
         var glowMax: Double
     }
 
-    private var palette: Palette {
-        let dark = scheme == .dark
+    private func palette(dark: Bool) -> Palette {
         switch tone {
-        case .lively:
-            return dark ? Palette(wash1: .hex(0x1D2D1F), wash2: .hex(0x2A2E19), glow: .hex(0x283622), breath: 8.6, glowMax: 1)
-                        : Palette(wash1: .hex(0xCFE0C0), wash2: .hex(0xE8E5B2), glow: .hex(0xF7FBE9), breath: 8.6, glowMax: 1)
-        case .normal:
-            return dark ? Palette(wash1: .hex(0x1C291E), wash2: .hex(0x27291B), glow: .hex(0x2A3624), breath: 10, glowMax: 1)
-                        : Palette(wash1: .hex(0xD5E0CB), wash2: .hex(0xECE4C8), glow: .hex(0xFFFCF2), breath: 10, glowMax: 1)
-        case .low:
-            return dark ? Palette(wash1: .hex(0x211F1B), wash2: .hex(0x262219), glow: .hex(0x28241F), breath: 13, glowMax: 0.8)
-                        : Palette(wash1: .hex(0xE2DCD3), wash2: .hex(0xEADBC9), glow: .hex(0xFBF2E7), breath: 13, glowMax: 0.8)
+        case .lively: Palette(glow: .hex(dark ? 0x283622 : 0xF7FBE9), breath: 8.6, glowMax: 1)
+        case .normal: Palette(glow: .hex(dark ? 0x2A3624 : 0xFFFCF2), breath: 10, glowMax: 1)
+        case .low: Palette(glow: .hex(dark ? 0x28241F : 0xFBF2E7), breath: 13, glowMax: 0.8)
         }
+    }
+}
+
+/// B 一天的天色: the sky at a moment of the user's day, between their own wake-up and bedtime
+/// targets (weekend targets on weekend days). The day's places, for 07:00 and 23:00:
+/// 05:00 before dawn · 07:00 morning light · 09:30 day · 13:00 midday · 17:00 afternoon ·
+/// 21:00 dusk · 23:00 night, and back to before dawn. A shorter or longer day stretches between them.
+struct DaySky: Equatable {
+    /// The sky's top and middle, by day and at night (its lower part is the canvas).
+    var light: [Color]
+    var dark: [Color]
+    var sunLight: Color
+    var sunDark: Color
+    /// Where the sun or moon's light is, as fractions of the screen.
+    var sunAt: CGPoint
+    /// 0...1, dark mode only.
+    var stars: Double
+
+    private struct Key {
+        var light: (UInt32, UInt32)
+        var dark: (UInt32, UInt32)
+        var sunLight: (UInt32, Double)
+        var sunDark: (UInt32, Double)
+        var stars: Double
+    }
+
+    // by day the top is lifted to the canvas's lightness: the grey labels keep 4.5:1
+    private static let beforeDawn = Key(light: (0xE9E7F2, 0xEAE9EB), dark: (0x0E141A, 0x111619), sunLight: (0xE2E8F4, 0), sunDark: (0x3C485C, 0), stars: 0.6)
+    private static let keys: [Key] = [
+        beforeDawn,
+        Key(light: (0xFDE4CE, 0xF2E7DB), dark: (0x2A241D, 0x1A1B16), sunLight: (0xFFECCE, 0.85), sunDark: (0x5C4830, 0.55), stars: 0),   // wake-up
+        Key(light: (0xE4ECE0, 0xE8EBE3), dark: (0x1A251E, 0x151B15), sunLight: (0xFFF8E2, 0.75), sunDark: (0x3C4632, 0.4), stars: 0),    // day
+        Key(light: (0xDFECE9, 0xE5EBE6), dark: (0x172420, 0x141C17), sunLight: (0xFFFCF0, 0.7), sunDark: (0x38483C, 0.38), stars: 0),    // midday
+        Key(light: (0xF2E9D1, 0xEEE9DD), dark: (0x25241A, 0x181A14), sunLight: (0xFFEEC8, 0.75), sunDark: (0x544A2C, 0.45), stars: 0),   // afternoon
+        Key(light: (0xF8E3E7, 0xF1E7E3), dark: (0x251E29, 0x18171A), sunLight: (0xFFD6C8, 0.6), sunDark: (0x5C3C48, 0.45), stars: 0),    // dusk
+        Key(light: (0xE7E8F5, 0xE8E8EE), dark: (0x0D1421, 0x10161B), sunLight: (0xDEE6F4, 0.6), sunDark: (0x42526C, 0.5), stars: 1),     // bedtime
+        beforeDawn,
+    ]
+
+    /// The sky at `date` for these targets.
+    init(at date: Date, schedule: SleepSchedule, calendar: Calendar = .current) {
+        let today = calendar.startOfDay(for: date)
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: today) ?? today
+        let now = Double(calendar.component(.hour, from: date) * 60 + calendar.component(.minute, from: date))
+            + Double(calendar.component(.second, from: date)) / 60
+        self.init(minute: now, wake: schedule.targets(nightEnding: today, calendar: calendar).wake,
+                  bed: schedule.targets(nightEnding: tomorrow, calendar: calendar).bed)
+    }
+
+    /// `minute`, `wake`, `bed`: minutes after midnight (a bedtime before noon is after midnight).
+    init(minute: Double, wake: Int, bed: Int) {
+        let w = Double(wake)
+        let b = Double(bed < 12 * 60 ? bed + 1440 : bed)
+        let day = max(b - w, 60), night = 1440 - day
+        let marks = [w - min(120, night / 4), w, w + min(150, day * 0.15), w + day * 0.375,
+                     b - min(360, day * 0.375), b - min(120, day * 0.125), b, w + 1440 - min(120, night / 4)]
+        var m = minute
+        if m < marks[0] { m += 1440 }
+        if m >= marks[7] { m -= 1440 }
+        let i = max(0, min(marks.count - 2, (marks.lastIndex { $0 <= m }) ?? 0))
+        let f = max(0, min(1, (m - marks[i]) / max(marks[i + 1] - marks[i], 1)))
+        let a = Self.keys[i], z = Self.keys[i + 1]
+        light = [Self.mix(a.light.0, z.light.0, f), Self.mix(a.light.1, z.light.1, f)]
+        dark = [Self.mix(a.dark.0, z.dark.0, f), Self.mix(a.dark.1, z.dark.1, f)]
+        sunLight = Self.mix(a.sunLight.0, z.sunLight.0, f).opacity(a.sunLight.1 + (z.sunLight.1 - a.sunLight.1) * f)
+        sunDark = Self.mix(a.sunDark.0, z.sunDark.0, f).opacity(a.sunDark.1 + (z.sunDark.1 - a.sunDark.1) * f)
+        stars = a.stars + (z.stars - a.stars) * f
+        // the sun crosses from the left (waking) to the right (bedtime) in a low arc; the moon after it
+        if m <= b {
+            let p = max(0, min(1, (m - w) / day))
+            sunAt = CGPoint(x: 0.14 + p * 0.72, y: 0.2 - sin(p * .pi) * 0.1)
+        } else {
+            let p = max(0, min(1, (m - b) / night))
+            sunAt = CGPoint(x: 0.2 + p * 0.6, y: 0.14)
+        }
+    }
+
+    private static func mix(_ a: UInt32, _ b: UInt32, _ f: Double) -> Color {
+        func part(_ v: UInt32, _ shift: UInt32) -> Double { Double((v >> shift) & 0xFF) / 255 }
+        func at(_ shift: UInt32) -> Double { part(a, shift) + (part(b, shift) - part(a, shift)) * f }
+        return Color(.sRGB, red: at(16), green: at(8), blue: at(0))
     }
 }
 

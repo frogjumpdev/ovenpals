@@ -1,6 +1,6 @@
 #!/bin/bash
 # Screenshots of Ovenpals (the HealthPet3D target) on the iPhone 18 Pro simulator, without opening Simulator.app.
-# Usage: HealthPet3D/tools/sim-shots.sh <simulator udid> <output folder> [all|extra|bubble|diary] [watch|whoop]
+# Usage: HealthPet3D/tools/sim-shots.sh <simulator udid> <output folder> [all|extra|bubble|diary|sky] [watch|whoop]
 #   whoop = every launch shows a Whoop wearer's demo data (-hp3dDemo whoop: the recovery bar, the strain
 #           bubble, the three Whoop pets, Whoop linked in Settings), plus part 9 (a red day taken easy and
 #           the Whoop pets' pages). watch (the default) = the Apple Watch demo data, as before.
@@ -8,6 +8,8 @@
 #           the tap-to-explain notes, PRD v0.3, Dress up, the bubble and Settings redesign)
 #   bubble = only part 8 (the pet's bubble, the pop-up cards, Settings, the time wheels, sheets)
 #   diary = only the Diary with the wardrobe collected (also taken in part 4)
+#   sky = only home's background through the day (07:30, 13:00, 17:30, 22:15, 23:30 for a 07:00 / 23:00
+#         day), light and dark, plus 13:00 on a red day and with no recovery (an Apple Watch)
 # Needs a Debug build in build/dd (see HealthPet3D/README.md). Shuts the simulator down at the end.
 # Each launch writes its own console-<name>.log; lines starting with [pet] say how long the
 # living pet took to load (ready / drawn) and show any page error.
@@ -98,8 +100,35 @@ diary_shots() {
     sleep 1.5; shot "page-$mode-memories-collected"
   done
 }
+# Home's background through the day (-hp3dSkyHour: only the sky takes that time; the pet keeps the
+# real one, so 22:15 asks for 看月亮 itself), light and dark; then the light behind the pet on a red
+# day (warmer, slower) and with no recovery (an Apple Watch: warm white), at 13:00
+sky_shots() {
+  local mode at hour
+  for mode in light dark; do
+    xcrun simctl ui "$UDID" appearance "$mode"
+    for at in 0730:7.5 1300:13 1730:17.5 2215:22.25 2330:23.5; do
+      hour="${at#*:}"
+      if [[ "$hour" == 22.25 ]]; then
+        launch "sky-$mode-${at%%:*}" -hp3dSkyHour "$hour" -hp3dMood bedtime -3d.appearance "$mode"
+      else
+        launch "sky-$mode-${at%%:*}" -hp3dSkyHour "$hour" -3d.appearance "$mode"
+      fi
+      pet_ready "sky-$mode-${at%%:*}"
+      sleep 7;   shot "home-sky-$mode-${at%%:*}"
+    done
+    launch "sky-$mode-red" -hp3dDemo whoop-red -hp3dSkyHour 13 -3d.appearance "$mode"
+    pet_ready "sky-$mode-red"
+    sleep 7;   shot "home-sky-$mode-1300-red"
+    launch "sky-$mode-watch" -hp3dDemo appleWatch -hp3dSkyHour 13 -3d.appearance "$mode"
+    pet_ready "sky-$mode-watch"
+    sleep 7;   shot "home-sky-$mode-1300-watch"
+  done
+}
 if [[ "$ONLY" == diary ]]; then
 diary_shots
+elif [[ "$ONLY" == sky ]]; then
+sky_shots
 else
 
 if [[ "$ONLY" == all ]]; then
