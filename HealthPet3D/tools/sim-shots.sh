@@ -127,9 +127,14 @@ sky_shots() {
     sleep 7;   shot "home-sky-$mode-1300-watch"
   done
 }
-# Home moving: 12 s of video once the pet has settled, dark then light
+# Home moving: 12 s of video once the pet has settled, dark then light. A fresh install's first
+# open celebrates for about 15 s (the pet talks and the bubbles near it step back), so that one is
+# let play out first.
 drift_clips() {
   local mode rec
+  launch "drift-first-open" -hp3dSkyHour 13
+  pet_ready "drift-first-open"
+  sleep 20
   for mode in dark light; do
     xcrun simctl ui "$UDID" appearance "$mode"
     launch "drift-$mode" -hp3dSkyHour 13 -3d.appearance "$mode"
