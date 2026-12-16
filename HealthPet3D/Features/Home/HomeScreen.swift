@@ -1026,7 +1026,8 @@ struct HomeLayout {
 /// B 轻泡 (decided 2026-11-08): a 50 pt card-coloured circle with the soft v3.2 shadow, the same
 /// colour inside and out; colour only on the icon (16 pt) and the number (11 pt): jade for a
 /// workout or a 10k day, lime for the moon, grey for Whoop strain. A grey dot top right = not yet
-/// booked. It floats 3.5 pt up and down every 3.4 s. Eaten: a jelly wobble, then it pops.
+/// booked. At night a faint white hairline keeps its edge on the sky (2026-12-16). It floats 3.5 pt
+/// up and down every 3.4 s. Eaten: a jelly wobble, then it pops.
 struct FoodBubbleView: View {
     let bubble: FoodBubble
     let phase: Int
@@ -1063,7 +1064,7 @@ struct FoodBubbleView: View {
         }
         .foregroundStyle(ink)
         .frame(width: 50, height: 50)
-        .background(Circle().fill(Jade.card))
+        .background(Circle().fill(Jade.card).overlay(Circle().strokeBorder(Jade.bubbleRing, lineWidth: 1)))
         .softShadow(1.3)
         .overlay(alignment: .topTrailing) {
             Circle()
