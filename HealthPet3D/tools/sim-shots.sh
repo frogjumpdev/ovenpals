@@ -1,6 +1,6 @@
 #!/bin/bash
 # Screenshots of Ovenpals (the HealthPet3D target) on the iPhone 18 Pro simulator, without opening Simulator.app.
-# Usage: HealthPet3D/tools/sim-shots.sh <simulator udid> <output folder> [all|extra|bubble|diary|sky] [watch|whoop]
+# Usage: HealthPet3D/tools/sim-shots.sh <simulator udid> <output folder> [all|extra|bubble|diary|sky|drift] [watch|whoop]
 #   whoop = every launch shows a Whoop wearer's demo data (-hp3dDemo whoop: the recovery bar, the strain
 #           bubble, the three Whoop pets, Whoop linked in Settings), plus part 9 (a red day taken easy and
 #           the Whoop pets' pages). watch (the default) = the Apple Watch demo data, as before.
@@ -10,6 +10,8 @@
 #   diary = only the Diary with the wardrobe collected (also taken in part 4)
 #   sky = only home's background through the day (07:30, 13:00, 17:30, 22:15, 23:30 for a 07:00 / 23:00
 #         day), light and dark, plus 13:00 on a red day and with no recovery (an Apple Watch)
+#   drift = 12-second clips of home at 13:00, dark and light (home-drift-*.mp4): the food bubbles drift
+#           and the light behind the pet breathes, which stills can't show
 # Needs a Debug build in build/dd (see HealthPet3D/README.md). Shuts the simulator down at the end.
 # Each launch writes its own console-<name>.log; lines starting with [pet] say how long the
 # living pet took to load (ready / drawn) and show any page error.
@@ -125,10 +127,27 @@ sky_shots() {
     sleep 7;   shot "home-sky-$mode-1300-watch"
   done
 }
+# Home moving: 12 s of video once the pet has settled, dark then light
+drift_clips() {
+  local mode rec
+  for mode in dark light; do
+    xcrun simctl ui "$UDID" appearance "$mode"
+    launch "drift-$mode" -hp3dSkyHour 13 -3d.appearance "$mode"
+    pet_ready "drift-$mode"
+    sleep 5
+    xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/home-drift-$mode.mp4" >/dev/null 2>&1 &
+    rec=$!
+    sleep 12
+    kill -INT "$rec"; wait "$rec" 2>/dev/null
+    echo "clip home-drift-$mode"
+  done
+}
 if [[ "$ONLY" == diary ]]; then
 diary_shots
 elif [[ "$ONLY" == sky ]]; then
 sky_shots
+elif [[ "$ONLY" == drift ]]; then
+drift_clips
 else
 
 if [[ "$ONLY" == all ]]; then
