@@ -1,12 +1,16 @@
 import SwiftUI
+import PetCore
 
 /// Home's background (decided 2026-12-15: A 柔光呼吸 and B 一天的天色 together). Two things move,
 /// each with its own meaning:
 ///
-/// - The sky follows the user's own day (`DaySky`): morning light after the wake-up target, a misty
-///   jade by day, a warm afternoon, dusk in the two hours before the bedtime target, then night (with
-///   a few stars in dark mode). The sun and moon are only a faint light crossing the top, never
-///   drawn, so they don't clash with the pet's own sun and moon. Two bands of mist drift across.
+/// - The sky follows the real sun where the user is (`DaySky`, 2026-12-17): morning light at sunrise,
+///   a misty jade by day, a warm afternoon, dusk at sunset, then night, with a few stars in dark mode
+///   that come out after sunset and are fullest at the user's bedtime target. Sunrise and sunset are
+///   worked out on the phone for its time zone's main city (`SunTimes`, no location permission); where
+///   that isn't known, the sky follows the wake-up and bedtime targets instead. The sun and moon are
+///   only a faint light crossing the top, never drawn, so they don't clash with the pet's own sun and
+///   moon. Two bands of mist drift across.
 /// - A soft light behind the pet swells and settles at a resting breath (in 5 s, out 5 s). Its colour
 ///   and pace follow Whoop's recovery today, in Whoop's own zones: fresher and a little quicker in
 ///   the green, warm white in the yellow, warmer, paler and slower in the red; never red itself.
@@ -145,8 +149,12 @@ struct HomeBackdrop: View {
     }
 }
 
-/// B 一天的天色: the sky at a moment of the user's day, between their own wake-up and bedtime
-/// targets (weekend targets on weekend days). The day's places, for 07:00 and 23:00:
+/// B 一天的天色: the sky at a moment of the day. Since 2026-12-17 it follows the real sun (the user
+/// chose 「跟真实日落，不用定位」): for Taipei on 12-17, sunrise 06:32 and sunset 17:07, with a 23:00
+/// bedtime: 05:02 before dawn · 06:32 morning light · 08:07 day · 11:50 midday · 14:28 afternoon ·
+/// 17:07 dusk · 17:57 night with most stars · 23:00 bedtime, all stars and the moon · back to before
+/// dawn. Without sun times (unknown time zone, polar day or night) it falls back to the user's own
+/// wake-up and bedtime targets (weekend targets on weekend days): for 07:00 and 23:00,
 /// 05:00 before dawn · 07:00 morning light · 09:30 day · 13:00 midday · 17:00 afternoon ·
 /// 21:00 dusk · 23:00 night, and back to before dawn. A shorter or longer day stretches between them.
 struct DaySky: Equatable {
@@ -181,14 +189,52 @@ struct DaySky: Equatable {
         beforeDawn,
     ]
 
-    /// The sky at `date` for these targets.
+    /// Following the sun: the same places, with a night key just after sunset (stars mostly out, no
+    /// moon yet, so the light can move from the sunset side to the moon's without a jump).
+    private static let sunKeys: [Key] = {
+        let night = keys[6]
+        let evening = Key(light: night.light, dark: night.dark, sunLight: (night.sunLight.0, 0),
+                          sunDark: (night.sunDark.0, 0), stars: 0.7)
+        return Array(keys[0...5]) + [evening, night, beforeDawn]
+    }()
+
+    /// The sky at `date`: following the sun in `timeZone` when its times are known, otherwise the
+    /// wake-up and bedtime targets.
     init(at date: Date, schedule: SleepSchedule, calendar: Calendar = .current) {
         let today = calendar.startOfDay(for: date)
         let tomorrow = calendar.date(byAdding: .day, value: 1, to: today) ?? today
         let now = Double(calendar.component(.hour, from: date) * 60 + calendar.component(.minute, from: date))
             + Double(calendar.component(.second, from: date)) / 60
-        self.init(minute: now, wake: schedule.targets(nightEnding: today, calendar: calendar).wake,
-                  bed: schedule.targets(nightEnding: tomorrow, calendar: calendar).bed)
+        let bed = schedule.targets(nightEnding: tomorrow, calendar: calendar).bed
+        if let sun = SunTimes.estimate(on: date, in: calendar.timeZone) {
+            self.init(minute: now, sun: sun, bed: bed)
+        } else {
+            self.init(minute: now, wake: schedule.targets(nightEnding: today, calendar: calendar).wake, bed: bed)
+        }
+    }
+
+    /// `minute`, `bed`: minutes after midnight (a bedtime before noon is after midnight). Stars come
+    /// out in the 50 minutes after sunset (to 70%) and are all out at bedtime; a bedtime before that
+    /// is taken as just after it.
+    init(minute: Double, sun: SunTimes, bed: Int) {
+        let r = sun.sunrise, s = sun.sunset
+        let day = max(s - r, 60), night = 1440 - day
+        let dawn = r + 1440 - min(90, night / 4)
+        let evening = s + min(50, night / 4)
+        let b = min(max(Double(bed < 12 * 60 ? bed + 1440 : bed), evening + 1), dawn - 1)
+        let marks = [r - min(90, night / 4), r, r + min(150, day * 0.15), (r + s) / 2, s - min(160, day * 0.25),
+                     s, evening, b, dawn]
+        let m = Self.wrap(minute, from: marks[0], to: marks[8])
+        self.init(minute: m, marks: marks, keys: Self.sunKeys)
+        // the sun crosses from the left (sunrise) to the right (sunset) in a low arc; the moon's light
+        // comes up after the evening key, from the left
+        if m <= s {
+            let p = max(0, min(1, (m - r) / day))
+            sunAt = CGPoint(x: 0.14 + p * 0.72, y: 0.2 - sin(p * .pi) * 0.1)
+        } else {
+            let p = max(0, min(1, (m - evening) / max(dawn - evening, 1)))
+            sunAt = CGPoint(x: 0.2 + p * 0.6, y: 0.14)
+        }
     }
 
     /// `minute`, `wake`, `bed`: minutes after midnight (a bedtime before noon is after midnight).
@@ -198,17 +244,8 @@ struct DaySky: Equatable {
         let day = max(b - w, 60), night = 1440 - day
         let marks = [w - min(120, night / 4), w, w + min(150, day * 0.15), w + day * 0.375,
                      b - min(360, day * 0.375), b - min(120, day * 0.125), b, w + 1440 - min(120, night / 4)]
-        var m = minute
-        if m < marks[0] { m += 1440 }
-        if m >= marks[7] { m -= 1440 }
-        let i = max(0, min(marks.count - 2, (marks.lastIndex { $0 <= m }) ?? 0))
-        let f = max(0, min(1, (m - marks[i]) / max(marks[i + 1] - marks[i], 1)))
-        let a = Self.keys[i], z = Self.keys[i + 1]
-        light = [Self.mix(a.light.0, z.light.0, f), Self.mix(a.light.1, z.light.1, f)]
-        dark = [Self.mix(a.dark.0, z.dark.0, f), Self.mix(a.dark.1, z.dark.1, f)]
-        sunLight = Self.mix(a.sunLight.0, z.sunLight.0, f).opacity(a.sunLight.1 + (z.sunLight.1 - a.sunLight.1) * f)
-        sunDark = Self.mix(a.sunDark.0, z.sunDark.0, f).opacity(a.sunDark.1 + (z.sunDark.1 - a.sunDark.1) * f)
-        stars = a.stars + (z.stars - a.stars) * f
+        let m = Self.wrap(minute, from: marks[0], to: marks[7])
+        self.init(minute: m, marks: marks, keys: Self.keys)
         // the sun crosses from the left (waking) to the right (bedtime) in a low arc; the moon after it
         if m <= b {
             let p = max(0, min(1, (m - w) / day))
@@ -217,6 +254,27 @@ struct DaySky: Equatable {
             let p = max(0, min(1, (m - b) / night))
             sunAt = CGPoint(x: 0.2 + p * 0.6, y: 0.14)
         }
+    }
+
+    /// The colours and stars between the two keys around `minute`; `sunAt` is the caller's.
+    private init(minute m: Double, marks: [Double], keys: [Key]) {
+        let i = max(0, min(marks.count - 2, (marks.lastIndex { $0 <= m }) ?? 0))
+        let f = max(0, min(1, (m - marks[i]) / max(marks[i + 1] - marks[i], 1)))
+        let a = keys[i], z = keys[i + 1]
+        light = [Self.mix(a.light.0, z.light.0, f), Self.mix(a.light.1, z.light.1, f)]
+        dark = [Self.mix(a.dark.0, z.dark.0, f), Self.mix(a.dark.1, z.dark.1, f)]
+        sunLight = Self.mix(a.sunLight.0, z.sunLight.0, f).opacity(a.sunLight.1 + (z.sunLight.1 - a.sunLight.1) * f)
+        sunDark = Self.mix(a.sunDark.0, z.sunDark.0, f).opacity(a.sunDark.1 + (z.sunDark.1 - a.sunDark.1) * f)
+        stars = a.stars + (z.stars - a.stars) * f
+        sunAt = CGPoint(x: 0.5, y: 0.14)
+    }
+
+    /// `minute` moved by a day into the stretch from the first key to the last.
+    private static func wrap(_ minute: Double, from first: Double, to last: Double) -> Double {
+        var m = minute
+        if m < first { m += 1440 }
+        if m >= last { m -= 1440 }
+        return m
     }
 
     private static func mix(_ a: UInt32, _ b: UInt32, _ f: Double) -> Color {
