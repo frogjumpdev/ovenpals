@@ -84,10 +84,22 @@ struct HomeBackdrop: View {
             glowDisc(sun, diameter: w * 0.7)
                 .position(x: w * sky.sunAt.x, y: h * sky.sunAt.y)
             if sky.rays > 0 {
-                ForEach(Array(Self.beams(size: size, sky: sky, sway: sway(41)).enumerated()), id: \.offset) { i, beam in
-                    sunbeam(dark ? sky.rayDark : sky.rayLight, beam: beam, peak: dark ? 0.75 : 0.95)
-                        .opacity(sky.rays * (0.45 + 0.55 * wave(beam.swell, from: Double(i) * 0.3)))
+                ZStack(alignment: .topLeading) {
+                    ForEach(Array(Self.beams(size: size, sky: sky, sway: sway(41)).enumerated()), id: \.offset) { i, beam in
+                        sunbeam(dark ? sky.rayDark : sky.rayLight, beam: beam, peak: dark ? 0.75 : 0.95)
+                            .opacity(sky.rays * (0.45 + 0.55 * wave(beam.swell, from: Double(i) * 0.3)))
+                    }
                 }
+                .frame(width: w, height: h)
+                // in dark mode the grey labels are lighter than the sky, so a beam behind them takes
+                // contrast away (measured 4.1:1 on the week row, 12-17): over the title and the week
+                // row (the top 20%) it is a third as strong, full from 30% down. In light mode the
+                // labels are dark and a beam only adds contrast.
+                .mask(LinearGradient(stops: [
+                    .init(color: .black.opacity(dark ? 0.3 : 1), location: 0),
+                    .init(color: .black.opacity(dark ? 0.3 : 1), location: 0.2),
+                    .init(color: .black, location: 0.3),
+                ], startPoint: .top, endPoint: .bottom))
             }
             // two bands of mist, 48 s and 63 s each way
             band(mist, width: w * 1.8, height: h * 0.3)
@@ -269,13 +281,15 @@ struct DaySky: Equatable {
         let i = max(0, min(marks.count - 2, (marks.lastIndex { $0 <= m }) ?? 0))
         let f = max(0, min(1, (m - marks[i]) / max(marks[i + 1] - marks[i], 1)))
         let a = Self.keys[i], z = Self.keys[i + 1]
-        light = [Self.mix(a.light.0, z.light.0, f), Self.mix(a.light.1, z.light.1, f)]
+        // by day nothing behind the grey labels is darker than this (measured on the simulator, 12-17)
+        let floor = Self.lightFloor
+        light = [Self.mix(a.light.0, z.light.0, f, floor: floor), Self.mix(a.light.1, z.light.1, f, floor: floor)]
         dark = [Self.mix(a.dark.0, z.dark.0, f), Self.mix(a.dark.1, z.dark.1, f)]
-        sunLight = Self.mix(a.sunLight.0, z.sunLight.0, f).opacity(a.sunLight.1 + (z.sunLight.1 - a.sunLight.1) * f)
+        sunLight = Self.mix(a.sunLight.0, z.sunLight.0, f, floor: floor).opacity(a.sunLight.1 + (z.sunLight.1 - a.sunLight.1) * f)
         sunDark = Self.mix(a.sunDark.0, z.sunDark.0, f).opacity(a.sunDark.1 + (z.sunDark.1 - a.sunDark.1) * f)
         stars = a.stars + (z.stars - a.stars) * f
         rays = a.rays + (z.rays - a.rays) * f
-        rayLight = Self.mix(a.sunLight.0, z.sunLight.0, f, towards: 0xFFE4A5, by: 0.5)
+        rayLight = Self.mix(a.sunLight.0, z.sunLight.0, f, towards: 0xFFE4A5, by: 0.5, floor: floor)
         rayDark = Self.mix(a.sunDark.0, z.sunDark.0, f)
         // the sun crosses from the left (waking) to the right (bedtime) in a low arc; the moon after it
         if m <= b {
@@ -287,14 +301,38 @@ struct DaySky: Equatable {
         }
     }
 
-    /// From `a` to `b` by `f`, then `by` of the way on to `towards`.
-    private static func mix(_ a: UInt32, _ b: UInt32, _ f: Double, towards c: UInt32 = 0, by g: Double = 0) -> Color {
+    /// The least relative luminance (WCAG) of the light sky, the sun's light and the beams by day.
+    /// The canvas is 0.815, which gives the grey labels (ink2) 4.58:1; the sky's colours sat at about
+    /// the same and, as drawn, measured 4.3–4.5 behind the week row (12-17). 0.84 keeps them at 4.6 or
+    /// more. The colours keep their hue; only the palest are left as they were.
+    static let lightFloor = 0.84
+
+    /// From `a` to `b` by `f`, then `by` of the way on to `towards`; then, if it is darker than
+    /// `floor` (relative luminance), mixed with white just enough to reach it.
+    private static func mix(_ a: UInt32, _ b: UInt32, _ f: Double, towards c: UInt32 = 0, by g: Double = 0,
+                            floor: Double = 0) -> Color {
         func part(_ v: UInt32, _ shift: UInt32) -> Double { Double((v >> shift) & 0xFF) / 255 }
         func at(_ shift: UInt32) -> Double {
             let ab = part(a, shift) + (part(b, shift) - part(a, shift)) * f
             return ab + (part(c, shift) - ab) * g
         }
-        return Color(.sRGB, red: at(16), green: at(8), blue: at(0))
+        var rgb = [at(16), at(8), at(0)]
+        if floor > 0, luminance(rgb) < floor {
+            // white mixes in monotonically: halve the step until it is just enough
+            var lo = 0.0, hi = 1.0
+            for _ in 0..<14 {
+                let mid = (lo + hi) / 2
+                if luminance(rgb.map { $0 + (1 - $0) * mid }) < floor { lo = mid } else { hi = mid }
+            }
+            rgb = rgb.map { $0 + (1 - $0) * hi }
+        }
+        return Color(.sRGB, red: rgb[0], green: rgb[1], blue: rgb[2])
+    }
+
+    /// WCAG relative luminance of an sRGB colour (0...1 channels).
+    static func luminance(_ rgb: [Double]) -> Double {
+        let lin = rgb.map { $0 <= 0.04045 ? $0 / 12.92 : pow(($0 + 0.055) / 1.055, 2.4) }
+        return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
     }
 }
 
