@@ -8,8 +8,9 @@ import SwiftUI
 ///   a few stars in dark mode). The sun and moon are only a faint light crossing the top, never
 ///   drawn, so they don't clash with the pet's own sun and moon. Two bands of mist drift across.
 ///   By day (2026-12-17, the daytime match for the stars): a few faint beams slant down from the
-///   sun's light, with motes glinting in them. They follow the sun, from the top left after waking
-///   to the top right in the afternoon, are strongest while it is low and fade out by dusk.
+///   sun's light (beams only: the user left out the motes that floated in them). They follow the
+///   sun, from the top left after waking to the top right in the afternoon, are strongest while it
+///   is low and fade out by dusk.
 /// - A soft light behind the pet swells and settles at a resting breath (in 5 s, out 5 s). Its colour
 ///   and pace follow Whoop's recovery today, in Whoop's own zones: fresher and a little quicker in
 ///   the green, warm white in the yellow, warmer, paler and slower in the red; never red itself.
@@ -97,10 +98,6 @@ struct HomeBackdrop: View {
                 stars(width: w, height: h * 0.55, t: t)
                     .opacity(sky.stars)
             }
-            if sky.rays > 0 {
-                motes(size: size, dark: dark, t: t)
-                    .opacity(sky.rays)
-            }
             // the light behind the pet
             Circle()
                 .fill(RadialGradient(stops: [
@@ -139,15 +136,6 @@ struct HomeBackdrop: View {
         var length: CGFloat
         /// Seconds for it to brighten and dim again.
         var swell: Double
-
-        var direction: CGVector {
-            let r = angle * .pi / 180
-            return CGVector(dx: CGFloat(-sin(r)), dy: CGFloat(cos(r)))
-        }
-        var across: CGVector {
-            let r = angle * .pi / 180
-            return CGVector(dx: CGFloat(cos(r)), dy: CGFloat(sin(r)))
-        }
     }
 
     // angle off the aim (°), width (× screen width), length (× height), seconds per swell
@@ -180,42 +168,6 @@ struct HomeBackdrop: View {
             .frame(width: beam.width, height: beam.length)
             .rotationEffect(.degrees(beam.angle), anchor: .top)
             .position(x: beam.origin.x, y: beam.origin.y + beam.length / 2)
-    }
-
-    /// Twelve motes in the beams: each rises a little over 19–29 s, fading in and out, and glints
-    /// every 3–5 s. Golden glints by day, a dim warm light in dark mode.
-    private func motes(size: CGSize, dark: Bool, t: TimeInterval?) -> some View {
-        let beams = Self.beams(size: size, sky: sky, sway: t.map { sin(2 * .pi * $0 / 41) } ?? 0)
-        let stops: [Gradient.Stop] = dark ? [
-            .init(color: Color(.sRGB, red: 1, green: 0.957, blue: 0.863, opacity: 0.85), location: 0.18),
-            .init(color: Color(.sRGB, red: 1, green: 0.886, blue: 0.667, opacity: 0.25), location: 0.45),
-            .init(color: Color(.sRGB, red: 1, green: 0.886, blue: 0.667, opacity: 0), location: 1),
-        ] : [
-            .init(color: Color(.sRGB, red: 1, green: 1, blue: 0.988, opacity: 1), location: 0.18),
-            .init(color: Color(.sRGB, red: 1, green: 0.808, blue: 0.431, opacity: 0.55), location: 0.42),
-            .init(color: Color(.sRGB, red: 1, green: 0.808, blue: 0.431, opacity: 0), location: 1),
-        ]
-        return Canvas { context, _ in
-            func frac(_ x: Double) -> Double { x - floor(x) }
-            for i in 0..<12 {
-                let n = Double(i)
-                let rise = 19 + Double((i * 7) % 11)
-                let q: Double = t.map { frac($0 / rise + n * 0.37) } ?? 0.5
-                let drift: Double = t.map { sin(2 * .pi * ($0 / (rise * 0.7) + n * 0.13)) } ?? 0
-                let glint: Double = t.map { (1 - cos(2 * .pi * ($0 / (3.2 + Double(i % 4) * 0.7) + n * 0.21))) / 2 } ?? 0.5
-                let beam = beams[i % beams.count]
-                let along = CGFloat(0.22 + 0.5 * frac(n * 0.618)) * beam.length
-                let side = CGFloat((frac(n * 0.381) - 0.5) * 0.7) * beam.width
-                let dir = beam.direction, across = beam.across
-                let x: CGFloat = beam.origin.x + dir.dx * along + across.dx * side + size.width * CGFloat(0.012 * drift)
-                let y: CGFloat = beam.origin.y + dir.dy * along + across.dy * side - size.height * CGFloat(0.05 * q)
-                let r: CGFloat = size.width * (0.02 + 0.008 * CGFloat(i % 3)) / 2
-                context.opacity = sin(.pi * q) * (0.5 + 0.5 * glint)
-                context.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)),
-                             with: .radialGradient(Gradient(stops: stops), center: CGPoint(x: x, y: y), startRadius: 0, endRadius: r))
-            }
-        }
-        .frame(width: size.width, height: size.height)
     }
 
     /// Sixteen small stars over the top half, each twinkling every 4 s.
@@ -265,7 +217,7 @@ struct DaySky: Equatable {
     var sunAt: CGPoint
     /// 0...1, dark mode only.
     var stars: Double
-    /// 0...1: the beams and motes of daylight, strongest while the sun is low in the morning and
+    /// 0...1: the beams of daylight, strongest while the sun is low in the morning and
     /// afternoon, fainter at midday, gone by bedtime.
     var rays: Double
     /// The beams' colour: the sun's own, leaning warm gold by day so it shows on a pale sky.
