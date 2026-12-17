@@ -7,6 +7,9 @@ import SwiftUI
 ///   jade by day, a warm afternoon, dusk in the two hours before the bedtime target, then night (with
 ///   a few stars in dark mode). The sun and moon are only a faint light crossing the top, never
 ///   drawn, so they don't clash with the pet's own sun and moon. Two bands of mist drift across.
+///   By day (2026-12-17, the daytime match for the stars): a few faint beams slant down from the
+///   sun's light, with motes glinting in them. They follow the sun, from the top left after waking
+///   to the top right in the afternoon, are strongest while it is low and fade out by dusk.
 /// - A soft light behind the pet swells and settles at a resting breath (in 5 s, out 5 s). Its colour
 ///   and pace follow Whoop's recovery today, in Whoop's own zones: fresher and a little quicker in
 ///   the green, warm white in the yellow, warmer, paler and slower in the red; never red itself.
@@ -58,6 +61,11 @@ struct HomeBackdrop: View {
             guard let t else { return 0.5 }
             return (1 - cos(2 * .pi * (t / period + start))) / 2
         }
+        // to and fro: -1 … 1; held still in the middle
+        func sway(_ period: Double, from start: Double = 0) -> Double {
+            guard let t else { return 0 }
+            return sin(2 * .pi * (t / period + start))
+        }
         let colors = dark ? sky.dark : sky.light
         let sun = dark ? sky.sunDark : sky.sunLight
         let p = palette(dark: dark)
@@ -74,6 +82,12 @@ struct HomeBackdrop: View {
             // the sun or the moon: a faint light, never drawn
             glowDisc(sun, diameter: w * 0.7)
                 .position(x: w * sky.sunAt.x, y: h * sky.sunAt.y)
+            if sky.rays > 0 {
+                ForEach(Array(Self.beams(size: size, sky: sky, sway: sway(41)).enumerated()), id: \.offset) { i, beam in
+                    sunbeam(dark ? sky.rayDark : sky.rayLight, beam: beam, peak: dark ? 0.75 : 0.95)
+                        .opacity(sky.rays * (0.45 + 0.55 * wave(beam.swell, from: Double(i) * 0.3)))
+                }
+            }
             // two bands of mist, 48 s and 63 s each way
             band(mist, width: w * 1.8, height: h * 0.3)
                 .position(x: w * (0.5 + 0.396 * wave(96)), y: h * 0.37)
@@ -82,6 +96,10 @@ struct HomeBackdrop: View {
             if dark, sky.stars > 0 {
                 stars(width: w, height: h * 0.55, t: t)
                     .opacity(sky.stars)
+            }
+            if sky.rays > 0 {
+                motes(size: size, dark: dark, t: t)
+                    .opacity(sky.rays)
             }
             // the light behind the pet
             Circle()
@@ -110,6 +128,94 @@ struct HomeBackdrop: View {
             .fill(EllipticalGradient(colors: [color, color.opacity(0)], center: .center,
                                      startRadiusFraction: 0, endRadiusFraction: 0.5))
             .frame(width: width, height: height)
+    }
+
+    /// One beam of the day's light: where it starts, which way it points, how wide and long.
+    private struct Beam {
+        var origin: CGPoint
+        /// Degrees from straight down, clockwise (to the left) positive.
+        var angle: Double
+        var width: CGFloat
+        var length: CGFloat
+        /// Seconds for it to brighten and dim again.
+        var swell: Double
+
+        var direction: CGVector {
+            let r = angle * .pi / 180
+            return CGVector(dx: CGFloat(-sin(r)), dy: CGFloat(cos(r)))
+        }
+        var across: CGVector {
+            let r = angle * .pi / 180
+            return CGVector(dx: CGFloat(cos(r)), dy: CGFloat(sin(r)))
+        }
+    }
+
+    // angle off the aim (°), width (× screen width), length (× height), seconds per swell
+    private static let beamShapes: [(Double, CGFloat, CGFloat, Double)] = [
+        (-13, 0.26, 0.8, 13), (-4, 0.12, 0.95, 17), (5, 0.2, 0.86, 11), (14, 0.1, 0.7, 19),
+    ]
+
+    /// Four beams fanning out of the sun's light towards the middle of the screen. They start a
+    /// little above it, so they stream in from the top edge; the fan sways ±1.5° every 41 s.
+    private static func beams(size: CGSize, sky: DaySky, sway: Double) -> [Beam] {
+        let w = size.width, h = size.height
+        let origin = CGPoint(x: sky.sunAt.x * w, y: (sky.sunAt.y - 0.12) * h)
+        let aim = Double(atan2(origin.x - 0.5 * w, 0.7 * h - origin.y)) * 180 / .pi + 1.5 * sway
+        return beamShapes.map { off, width, length, swell in
+            Beam(origin: origin, angle: aim + off, width: width * w, length: length * h, swell: swell)
+        }
+    }
+
+    /// Soft across, fading out along its length (and at its very start, so there is no bright point).
+    private func sunbeam(_ color: Color, beam: Beam, peak: Double) -> some View {
+        Rectangle()
+            .fill(LinearGradient(colors: [color.opacity(0), color.opacity(peak), color.opacity(0)],
+                                 startPoint: .leading, endPoint: .trailing))
+            .mask(LinearGradient(stops: [
+                .init(color: .clear, location: 0),
+                .init(color: .black, location: 0.14),
+                .init(color: .black.opacity(0.55), location: 0.55),
+                .init(color: .clear, location: 1),
+            ], startPoint: .top, endPoint: .bottom))
+            .frame(width: beam.width, height: beam.length)
+            .rotationEffect(.degrees(beam.angle), anchor: .top)
+            .position(x: beam.origin.x, y: beam.origin.y + beam.length / 2)
+    }
+
+    /// Twelve motes in the beams: each rises a little over 19–29 s, fading in and out, and glints
+    /// every 3–5 s. Golden glints by day, a dim warm light in dark mode.
+    private func motes(size: CGSize, dark: Bool, t: TimeInterval?) -> some View {
+        let beams = Self.beams(size: size, sky: sky, sway: t.map { sin(2 * .pi * $0 / 41) } ?? 0)
+        let stops: [Gradient.Stop] = dark ? [
+            .init(color: Color(.sRGB, red: 1, green: 0.957, blue: 0.863, opacity: 0.85), location: 0.18),
+            .init(color: Color(.sRGB, red: 1, green: 0.886, blue: 0.667, opacity: 0.25), location: 0.45),
+            .init(color: Color(.sRGB, red: 1, green: 0.886, blue: 0.667, opacity: 0), location: 1),
+        ] : [
+            .init(color: Color(.sRGB, red: 1, green: 1, blue: 0.988, opacity: 1), location: 0.18),
+            .init(color: Color(.sRGB, red: 1, green: 0.808, blue: 0.431, opacity: 0.55), location: 0.42),
+            .init(color: Color(.sRGB, red: 1, green: 0.808, blue: 0.431, opacity: 0), location: 1),
+        ]
+        return Canvas { context, _ in
+            func frac(_ x: Double) -> Double { x - floor(x) }
+            for i in 0..<12 {
+                let n = Double(i)
+                let rise = 19 + Double((i * 7) % 11)
+                let q: Double = t.map { frac($0 / rise + n * 0.37) } ?? 0.5
+                let drift: Double = t.map { sin(2 * .pi * ($0 / (rise * 0.7) + n * 0.13)) } ?? 0
+                let glint: Double = t.map { (1 - cos(2 * .pi * ($0 / (3.2 + Double(i % 4) * 0.7) + n * 0.21))) / 2 } ?? 0.5
+                let beam = beams[i % beams.count]
+                let along = CGFloat(0.22 + 0.5 * frac(n * 0.618)) * beam.length
+                let side = CGFloat((frac(n * 0.381) - 0.5) * 0.7) * beam.width
+                let dir = beam.direction, across = beam.across
+                let x: CGFloat = beam.origin.x + dir.dx * along + across.dx * side + size.width * CGFloat(0.012 * drift)
+                let y: CGFloat = beam.origin.y + dir.dy * along + across.dy * side - size.height * CGFloat(0.05 * q)
+                let r: CGFloat = size.width * (0.02 + 0.008 * CGFloat(i % 3)) / 2
+                context.opacity = sin(.pi * q) * (0.5 + 0.5 * glint)
+                context.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)),
+                             with: .radialGradient(Gradient(stops: stops), center: CGPoint(x: x, y: y), startRadius: 0, endRadius: r))
+            }
+        }
+        .frame(width: size.width, height: size.height)
     }
 
     /// Sixteen small stars over the top half, each twinkling every 4 s.
@@ -159,6 +265,12 @@ struct DaySky: Equatable {
     var sunAt: CGPoint
     /// 0...1, dark mode only.
     var stars: Double
+    /// 0...1: the beams and motes of daylight, strongest while the sun is low in the morning and
+    /// afternoon, fainter at midday, gone by bedtime.
+    var rays: Double
+    /// The beams' colour: the sun's own, leaning warm gold by day so it shows on a pale sky.
+    var rayLight: Color
+    var rayDark: Color
 
     private struct Key {
         var light: (UInt32, UInt32)
@@ -166,17 +278,18 @@ struct DaySky: Equatable {
         var sunLight: (UInt32, Double)
         var sunDark: (UInt32, Double)
         var stars: Double
+        var rays: Double = 0
     }
 
     // by day the top is lifted to the canvas's lightness: the grey labels keep 4.5:1
     private static let beforeDawn = Key(light: (0xE9E7F2, 0xEAE9EB), dark: (0x0E141A, 0x111619), sunLight: (0xE2E8F4, 0), sunDark: (0x3C485C, 0), stars: 0.6)
     private static let keys: [Key] = [
         beforeDawn,
-        Key(light: (0xFDE4CE, 0xF2E7DB), dark: (0x2A241D, 0x1A1B16), sunLight: (0xFFECCE, 0.85), sunDark: (0x5C4830, 0.55), stars: 0),   // wake-up
-        Key(light: (0xE4ECE0, 0xE8EBE3), dark: (0x1A251E, 0x151B15), sunLight: (0xFFF8E2, 0.75), sunDark: (0x3C4632, 0.4), stars: 0),    // day
-        Key(light: (0xDFECE9, 0xE5EBE6), dark: (0x172420, 0x141C17), sunLight: (0xFFFCF0, 0.7), sunDark: (0x38483C, 0.38), stars: 0),    // midday
-        Key(light: (0xF2E9D1, 0xEEE9DD), dark: (0x25241A, 0x181A14), sunLight: (0xFFEEC8, 0.75), sunDark: (0x544A2C, 0.45), stars: 0),   // afternoon
-        Key(light: (0xF8E3E7, 0xF1E7E3), dark: (0x251E29, 0x18171A), sunLight: (0xFFD6C8, 0.6), sunDark: (0x5C3C48, 0.45), stars: 0),    // dusk
+        Key(light: (0xFDE4CE, 0xF2E7DB), dark: (0x2A241D, 0x1A1B16), sunLight: (0xFFECCE, 0.85), sunDark: (0x5C4830, 0.55), stars: 0, rays: 0.85),  // wake-up
+        Key(light: (0xE4ECE0, 0xE8EBE3), dark: (0x1A251E, 0x151B15), sunLight: (0xFFF8E2, 0.75), sunDark: (0x3C4632, 0.4), stars: 0, rays: 1),     // day
+        Key(light: (0xDFECE9, 0xE5EBE6), dark: (0x172420, 0x141C17), sunLight: (0xFFFCF0, 0.7), sunDark: (0x38483C, 0.38), stars: 0, rays: 0.7),   // midday
+        Key(light: (0xF2E9D1, 0xEEE9DD), dark: (0x25241A, 0x181A14), sunLight: (0xFFEEC8, 0.75), sunDark: (0x544A2C, 0.45), stars: 0, rays: 1),    // afternoon
+        Key(light: (0xF8E3E7, 0xF1E7E3), dark: (0x251E29, 0x18171A), sunLight: (0xFFD6C8, 0.6), sunDark: (0x5C3C48, 0.45), stars: 0, rays: 0.35),  // dusk
         Key(light: (0xE7E8F5, 0xE8E8EE), dark: (0x0D1421, 0x10161B), sunLight: (0xDEE6F4, 0.6), sunDark: (0x42526C, 0.5), stars: 1),     // bedtime
         beforeDawn,
     ]
@@ -209,6 +322,9 @@ struct DaySky: Equatable {
         sunLight = Self.mix(a.sunLight.0, z.sunLight.0, f).opacity(a.sunLight.1 + (z.sunLight.1 - a.sunLight.1) * f)
         sunDark = Self.mix(a.sunDark.0, z.sunDark.0, f).opacity(a.sunDark.1 + (z.sunDark.1 - a.sunDark.1) * f)
         stars = a.stars + (z.stars - a.stars) * f
+        rays = a.rays + (z.rays - a.rays) * f
+        rayLight = Self.mix(a.sunLight.0, z.sunLight.0, f, towards: 0xFFE4A5, by: 0.5)
+        rayDark = Self.mix(a.sunDark.0, z.sunDark.0, f)
         // the sun crosses from the left (waking) to the right (bedtime) in a low arc; the moon after it
         if m <= b {
             let p = max(0, min(1, (m - w) / day))
@@ -219,9 +335,13 @@ struct DaySky: Equatable {
         }
     }
 
-    private static func mix(_ a: UInt32, _ b: UInt32, _ f: Double) -> Color {
+    /// From `a` to `b` by `f`, then `by` of the way on to `towards`.
+    private static func mix(_ a: UInt32, _ b: UInt32, _ f: Double, towards c: UInt32 = 0, by g: Double = 0) -> Color {
         func part(_ v: UInt32, _ shift: UInt32) -> Double { Double((v >> shift) & 0xFF) / 255 }
-        func at(_ shift: UInt32) -> Double { part(a, shift) + (part(b, shift) - part(a, shift)) * f }
+        func at(_ shift: UInt32) -> Double {
+            let ab = part(a, shift) + (part(b, shift) - part(a, shift)) * f
+            return ab + (part(c, shift) - ab) * g
+        }
         return Color(.sRGB, red: at(16), green: at(8), blue: at(0))
     }
 }
